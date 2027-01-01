@@ -140,51 +140,102 @@ bindTooltip = function(el, title, desc, bonus, priceInfo, stackInfo, opts) {
 
 // 5. 存档读写
 const CapacitorPlugins = window.Capacitor?.Plugins || {};
-const Preferences = CapacitorPlugins.Preferences || { get: async ({ key }) => ({ value: localStorage.getItem(key) }), set: async ({ key, value }) => localStorage.setItem(key, value), remove: async ({ key }) => localStorage.removeItem(key) };
+const NativePreferences = CapacitorPlugins.Preferences || null;
 const App = window.Capacitor?.Plugins?.App || null;
 const SAVE_KEY = 'cvz_save';
 
-async function loadGame() {
-    const { value } = await Preferences.get({ key: SAVE_KEY});
-    if(value) { 
-        try { 
-            const data = JSON.parse(value); 
-            
-            // 由于 gameState 被 Proxy 拦截，直接 Object.assign 会报错并被标记作弊。
-            // 必须通过我们的合法接口 (setState) 或安全属性逐一恢复
-            for (let key in data) {
-                // 核心数值必须走接口，来源标记为 'system'
-                if (['cookies', 'clickValue', 'autoValue', 'upgradeLevel', 'reputationLevel', 'totalItemBonus'].includes(key)) {
-                    setState(key, data[key], 'system');
-                } 
-                // 数组和对象直接覆盖
-                else if (key === 'inventory' || key === 'activeBuffs') {
-                    setState(key, data[key], 'system');
-                }
-                // 其他非敏感属性允许直接赋值 (如 shopUnlocked, cheatFlag 等)
-                else {
-                    gameState[key] = data[key];
-                }
-            }
+// 每次保存同时写两处：
+// - localStorage：同步写入，页面被隐藏、切后台、被杀进程时也不会丢
+// - Capacitor Preferences：原生端额外一份（兼容旧版本只存在原生里的存档）
+function buildSavePayload() {
+    pruneExpiredBuffs();
+    gameState.savedAt = Date.now();
+    return JSON.stringify(gameState);
+}
+function persistLocalSave(payload) {
+    try { localStorage.setItem(SAVE_KEY, payload); return true; }
+    catch (e) { console.warn('本地存档写入失败', e); return false; }
+}
+async function persistNativeSave(payload) {
+    if (!NativePreferences) return;
+    try { await NativePreferences.set({ key: SAVE_KEY, value: payload }); }
+    catch (e) { console.warn('原生存档写入失败', e); }
+}
+function parseSave(raw) {
+    if (typeof raw !== 'string' || !raw) return null;
+    try { const data = JSON.parse(raw); return data && typeof data === 'object' && !Array.isArray(data) ? data : null; }
+    catch (e) { return null; }
+}
+// 两份存档都有时取 savedAt 较新的一份；旧存档没有 savedAt 时按 0 处理，原生优先
+function pickNewestSave(nativeData, localData) {
+    if (!nativeData) return localData;
+    if (!localData) return nativeData;
+    return (Number(localData.savedAt) || 0) >= (Number(nativeData.savedAt) || 0) ? localData : nativeData;
+}
 
-            // 读档即按绝对到期时间清理限时 buff：已过期或缺少 expireTime 的一律丢弃，
-            // 避免刷新 / 重开 / 换设备后过期效果继续生效（旧逻辑只靠 setTimeout，读档不过滤）
-            if (!Array.isArray(gameState.activeBuffs)) {
-                setState('activeBuffs', [], 'system');
-            } else {
-                pruneExpiredBuffs(Date.now());
+async function loadGame() {
+    let nativeRaw = null;
+    if (NativePreferences) {
+        try { const res = await NativePreferences.get({ key: SAVE_KEY }); nativeRaw = res && res.value ? res.value : null; }
+        catch (e) { console.warn('原生存档读取失败', e); }
+    }
+    let localRaw = null;
+    try { localRaw = localStorage.getItem(SAVE_KEY); } catch (e) { console.warn('本地存档读取失败', e); }
+    const data = pickNewestSave(parseSave(nativeRaw), parseSave(localRaw));
+    if (!data) return;
+    try {
+        // 由于 gameState 被 Proxy 拦截，直接 Object.assign 会报错并被标记作弊。
+        // 必须通过我们的合法接口 (setState) 或安全属性逐一恢复
+        for (let key in data) {
+            // 核心数值必须走接口，来源标记为 'system'
+            if (['cookies', 'clickValue', 'autoValue', 'upgradeLevel', 'reputationLevel', 'totalItemBonus'].includes(key)) {
+                setState(key, data[key], 'system');
+            } 
+            // 数组和对象直接覆盖
+            else if (key === 'inventory' || key === 'activeBuffs') {
+                setState(key, data[key], 'system');
             }
-        } catch (e) { 
-            console.warn('存档读取失败', e); 
+            // 其他非敏感属性允许直接赋值 (如 shopUnlocked, cheatFlag 等)
+            else {
+                gameState[key] = data[key];
+            }
         }
+
+        // 读档即按绝对到期时间清理限时 buff：已过期或缺少 expireTime 的一律丢弃，
+        // 避免刷新 / 重开 / 换设备后过期效果继续生效（旧逻辑只靠 setTimeout，读档不过滤）
+        if (!Array.isArray(gameState.activeBuffs)) {
+            setState('activeBuffs', [], 'system');
+        } else {
+            pruneExpiredBuffs(Date.now());
+        }
+    } catch (e) { 
+        console.warn('存档读取失败', e); 
     }
 }
 
-async function saveGame() { 
-    // 写入前先清掉过期 buff，存档里不再保留"僵尸效果"
-    pruneExpiredBuffs();
-    // 读取时会自动触发 Proxy 的 get，拿到的是真实数据，这里不需要改
-    await Preferences.set({ key: SAVE_KEY, value: JSON.stringify(gameState) }); 
+// 同步保存：pagehide / visibilitychange / beforeunload 里浏览器不会等 async 完成
+function saveGameSync() {
+    const payload = buildSavePayload();
+    persistLocalSave(payload);      // 同步落盘，保证不丢
+    persistNativeSave(payload);     // 原生端异步补写，不阻塞
+}
+async function saveGame() {
+    const payload = buildSavePayload();
+    persistLocalSave(payload);
+    await persistNativeSave(payload);
+}
+
+// 切后台 / 关页 / 原生暂停时立刻存档，把最多丢 15 秒压到最多丢一次操作
+function bindSaveLifecycle() {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveGameSync(); });
+    window.addEventListener('pagehide', saveGameSync);
+    window.addEventListener('beforeunload', saveGameSync);
+    if (App && typeof App.addListener === 'function') {
+        try {
+            App.addListener('appStateChange', (state) => { if (state && state.isActive === false) saveGameSync(); });
+            App.addListener('pause', saveGameSync);
+        } catch (e) { console.warn('App 生命周期监听注册失败', e); }
+    }
 }
 
 // 6. 统一初始化与 UI 绑定
@@ -207,6 +258,6 @@ window.addEventListener('load', async () => {
     [shopModal, invModal].forEach(modal => { if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); }); });
 
     startEventLoop();
+    bindSaveLifecycle();
     setInterval(saveGame, 15000);
-    window.addEventListener('beforeunload', saveGame);
 });
