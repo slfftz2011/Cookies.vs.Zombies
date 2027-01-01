@@ -40,13 +40,9 @@ jobs:
             exit 1
           }
 
-      - name: Build Desktop App
-        run: |
-          pake "https://slfftz2011.github.io/Cookies.vs.Zombies/" --name "CookiesVsZombies" --width 1280 --height 800
-          
-      - name: Rebuild with Win7 Patch
+      - name: Build Desktop App (Win7 Compatible)
         run: pake "https://slfftz2011.github.io/Cookies.vs.Zombies/" --name "CookiesVsZombies" --width 1280 --height 800
-
+          
       - name: Rename MSI
         shell: bash
         run: |

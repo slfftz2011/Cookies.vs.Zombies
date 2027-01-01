@@ -1,0 +1,44 @@
+# Changelog
+
+本文件记录 Cookies vs Zombies 的主要版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
+
+## [1.1.0] - 2027-01-01
+
+首个面向普通玩家的可玩正式版（v1.1.0）。
+
+### Added
+
+- 应用内**关于页**：显示当前版本、玩法简介、MIT 许可、GitHub 仓库与问题反馈链接。
+- 关于页支持**检查更新**与**获取最新版本**：读取 GitHub 最新正式版 Release 并与当前版本比较，发现新版本时列出 Android / Windows 7 / Windows 下载入口；网络或接口限流时给出提示并保留发布页链接。
+- 新增 `www/config.js` 应用元信息（`APP_VERSION`、仓库地址等），关于页与构建校验共用同一版本号。
+- 新增 `README.md`、`LICENSE`（MIT）、`CHANGELOG.md`。
+- 新增解锁进度提示：未到 10 级时显示“当前 X 级，还差 N 级”。
+- 新玩家首次进入时在聊天区显示新手指引。
+- APK 构建改为正式 `assembleRelease` 包：`versionName` / `versionCode` 由 tag 自动写入，注入固定 release 签名，并在 CI 中用 `jarsigner` 与 `apksigner` 校验签名。
+- CI 在构建前校验 `tag`、`package.json`、`www/config.js` 的版本号一致。
+
+### Changed
+
+- 随机事件对所有普通玩家**锁定开启**：不再显示事件开关按钮，旧存档里的关闭状态读档后自动恢复开启。
+- 关于页版本号、Android `versionName`、桌面安装包文件名统一由版本配置驱动。
+- 精简 Windows 7 工作流中重复的 Pake 构建步骤。
+- 普通玩家指令仅保留 `/help` 并在其中注明作弊未开启。
+
+### Security
+
+- **移除全局 `var isDev` 可写开关**：控制台设置 `window.isDev = true` 不再解锁任何作弊功能。
+- 作弊指令改为闭包私有状态，仅在页面加载时读取一次本地 `dev.js` 写入的 `window.__CVZ_DEV__` 标记，随后立即从 `window` 删除；页面加载完成后无法再开启。
+- `handleCommand` 与 `isDevMode` 改为只读、不可配置属性，控制台无法覆盖。
+- 公开版本（网页 / APK / 桌面）普通玩家没有任何作弊入口；本地开发开启方式见 `www/dev.example.js` 与 README。
+- 普通模式下即使直接篡改 `gameState.eventEnabled`，事件也保持开启；存档保存时强制写入 `eventEnabled: true`。
+
+### Earlier 1.1.0 prereleases
+
+- **v1.1.0-pre.4（2027-01-01）**：随机事件锁定开启、隐藏开关按钮、`/event stop|start|clear` 仅作弊模式可用、旧存档读档恢复。
+- **v1.1.0-pre.3（2027-01-01）**：删除 `capacitor.js` / `dev.js` 的 404 引用，新增 `dev.example.js`；`npm run sync` 去掉未定义的 `build:css`。
+- **v1.1.0-pre.2（2027-01-01）**：事件 10 级前只出正面、负面事件 5 分钟冷却、小偷优先偷多件堆；事件开关持久化。
+- **v1.1.0-pre.1（2027-01-01）**：存档可靠性——localStorage 同步写、`pagehide` / `visibilitychange` / 原生 pause 立即保存、双份存档按 `savedAt` 取新。
+- **v1.1.0-rc.3 / rc.4（2027-01-01）**：限时 buff 按绝对到期时间失效；移动端商品先看说明再购买；tooltip 监听单例；聊天内容转义防 XSS；修复 `e.touches` 空值异常；发版去重与自动标记预发布。
+- **v1.1.0-rc.1 / rc.2（2026-10-18）**：修复 Win7 与 Win8/10/11 构建产物重名覆盖、工作流整理。
+- **v1.1.0-beta.1 ~ beta.3（2026-10-14 ~ 10-18）**：移动端悬浮球聊天与未读角标、设备检测、移除默认开启的作弊模式、反作弊来源校验修复。
+- **v1.1.0-alpha.1 ~ alpha.3（2026-10-06）**：工作流与打包路径调整。

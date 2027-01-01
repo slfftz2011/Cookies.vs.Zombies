@@ -184,7 +184,7 @@ async function loadGame() {
     let localRaw = null;
     try { localRaw = localStorage.getItem(SAVE_KEY); } catch (e) { console.warn('本地存档读取失败', e); }
     const data = pickNewestSave(parseSave(nativeRaw), parseSave(localRaw));
-    if (!data) return;
+    if (!data) return false;
     try {
         // 由于 gameState 被 Proxy 拦截，直接 Object.assign 会报错并被标记作弊。
         // 必须通过我们的合法接口 (setState) 或安全属性逐一恢复
@@ -213,6 +213,7 @@ async function loadGame() {
     } catch (e) { 
         console.warn('存档读取失败', e); 
     }
+    return true;
 }
 
 // 同步保存：pagehide / visibilitychange / beforeunload 里浏览器不会等 async 完成
@@ -242,10 +243,13 @@ function bindSaveLifecycle() {
 
 // 6. 统一初始化与 UI 绑定
 window.addEventListener('load', async () => {
-    await loadGame();
+    const hadSave = await loadGame();
     // 事件锁定策略：普通模式下旧存档若为关闭状态，读档后立即恢复开启
     enforceEventPolicy();
     calculateTotalBonus(); updateUI();
+    if (!hadSave) {
+        addChatMessage("🍪 新手指引", "点击大曲奇收集曲奇，用曲奇升级点击和声望；10 级解锁商店与背包。随机事件固定开启，多留意聊天区的事件播报。", System);
+    }
     
     shopContainer    = document.getElementById('shopItemsContainer');
     invGridContainer = document.getElementById('inventoryGridContainer');

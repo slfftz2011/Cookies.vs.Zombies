@@ -45,18 +45,53 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
 
+      - name: Verify version consistency
+        shell: bash
+        run: |
+          set -e
+          TAG_NAME="${{ github.ref_name }}"
+          if [[ "$TAG_NAME" == v* ]]; then
+            TAG_VERSION="${TAG_NAME#v}"
+          else
+            TAG_VERSION="$(node -p "require('./package.json').version")"
+          fi
+          BASE_VERSION="${TAG_VERSION%%-*}"
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          APP_VERSION="$(grep -oE "APP_VERSION = '[^']+'" www/config.js | head -1 | sed -E "s/.*'([^']+)'.*/\1/")"
+          echo "tag=${TAG_VERSION} base=${BASE_VERSION} package.json=${PKG_VERSION} config.js=${APP_VERSION}"
+          test "$BASE_VERSION" = "$PKG_VERSION"
+          test "$PKG_VERSION" = "$APP_VERSION"
+
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: echo "$KEYSTORE_BASE64" | base64 --decode > android/app/my-release.jks
 
-      - name: Inject Signing Config into build.gradle
+      - name: Inject Version and Signing Config into build.gradle
+        shell: bash
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          # 使用脚本在 android/app/build.gradle 中注入签名配置
+          set -e
+          TAG_NAME="${{ github.ref_name }}"
+          if [[ "$TAG_NAME" == v* ]]; then
+            VERSION="${TAG_NAME#v}"
+          else
+            VERSION="$(node -p "require('./package.json').version")"
+          fi
+          BASE_VERSION="${VERSION%%-*}"
+          IFS=. read -r MAJOR MINOR PATCH <<< "$BASE_VERSION"
+          VERSION_CODE=$((10#$MAJOR * 10000 + 10#$MINOR * 100 + 10#$PATCH))
+          echo "APP_VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "APP_VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
+
+          # 1) 版本号与 versionCode 由 tag / package.json 写入，保证与关于页、桌面包版本一致
+          sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]+\"/versionName \"${VERSION}\"/" android/app/build.gradle
+
+          # 2) 固定 release 签名（密码来自 secrets 环境变量，不写入仓库）
           sed -i '/android {/a\
               signingConfigs {\
                   release {\
@@ -64,51 +99,64 @@ jobs:
                       storePassword System.getenv("KEYSTORE_PASSWORD")\
                       keyAlias System.getenv("KEY_ALIAS")\
                       keyPassword System.getenv("KEY_PASSWORD")\
+                      enableV1Signing true\
+                      enableV2Signing true\
                   }\
               }' android/app/build.gradle
-          
-          # 让 debug 构建也使用这个固定签名
+
+          # 3) release 与 debug 都使用同一固定签名，保证各版本覆盖安装签名一致
           sed -i '/buildTypes {/a\
+              release {\
+                  signingConfig signingConfigs.release\
+              }\
               debug {\
                   signingConfig signingConfigs.release\
               }' android/app/build.gradle
 
-      - name: Build Signed APK
+          echo "--- patched gradle config ---"
+          grep -n -E "versionCode|versionName|signingConfigs|signingConfig |buildTypes" android/app/build.gradle | head -40
+
+      - name: Build Signed Release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          set -e
           cd android
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease --no-daemon
           cd ..
+          ls -la android/app/build/outputs/apk/release/
+
+      - name: Verify APK Signature
+        shell: bash
+        run: |
+          set -e
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK"
+          jarsigner -verify -verbose -certs "$APK" > /tmp/jarsigner-verify.txt 2>&1 || { cat /tmp/jarsigner-verify.txt; exit 1; }
+          grep -q "jar verified" /tmp/jarsigner-verify.txt
+          echo "jarsigner: jar verified"
+          APKSIGNER="$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose --print-certs "$APK" | tee /tmp/apksigner-verify.txt
+            grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/apksigner-verify.txt
+          else
+            echo "apksigner not found; jarsigner check passed"
+          fi
 
       - name: Rename APK
         id: rename_apk
         run: |
-          # 1. 获取版本号
-          TAG_NAME="${{ github.ref_name }}"
-          # 如果是打 tag 触发，提取 tag 里的数字（兼容 v1.1.0 或 andriod-v1.1.0 格式）
-          if [[ "$TAG_NAME" == v* ]] || [[ "$TAG_NAME" == andriod-v* ]]; then
-            VERSION=$(echo "$TAG_NAME" | sed -E 's/^(andriod-)?v//')
-          else
-            # 如果是手动触发，去 package.json 里找 version
-            VERSION=$(node -p "require('./package.json').version")
-          fi
-          
-          # 2. 拼接新文件名
-          APP_NAME="Cookies vs Zombies ${VERSION}.apk"
-          
-          # 3. 重命名文件（从 android/app/build/... 移动到根目录）
-          mv android/app/build/outputs/apk/debug/app-debug.apk "${APP_NAME}"
-          
-          # 4. 将文件名存入环境变量，给后面的步骤使用
-          echo "APK_FILE=${APP_NAME}" >> $GITHUB_ENV
+          set -e
+          APP_NAME="Cookies vs Zombies ${APP_VERSION}.apk"
+          mv android/app/build/outputs/apk/release/app-release.apk "${APP_NAME}"
+          echo "APK_FILE=${APP_NAME}" >> "$GITHUB_ENV"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: cvz-app-debug
+          name: cvz-app-release
           path: ${{ env.APK_FILE }} # 使用重命名后的路径
       
       - name: Create Release

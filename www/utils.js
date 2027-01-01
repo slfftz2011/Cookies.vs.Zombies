@@ -130,6 +130,11 @@ function updateUI(){
     }
     featureDiv.style.display = gameState.shopUnlocked ? 'grid' : 'none';
     unlockHintDiv.style.display = gameState.shopUnlocked ? 'none' : 'block';
+    // 解锁进度提示：让新手知道离 10 级还差多少
+    if (!gameState.shopUnlocked) {
+        const left = Math.max(0, 10 - gameState.upgradeLevel);
+        unlockHintDiv.innerHTML = `<i class="fa fa-lock text-accent mr-2"></i>达到10级解锁商店 & 背包（当前 ${gameState.upgradeLevel} 级，还差 ${left} 级）`;
+    }
     if(gameState.inventoryUnlocked) invSlotsSpan.innerText = `${gameState.inventorySlots}/${gameState.maxInventorySlots}`;
 }
 

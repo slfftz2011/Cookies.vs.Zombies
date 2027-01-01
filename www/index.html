@@ -16,6 +16,7 @@
             <header class="text-center mb-5">
                 <h1 class="text-[clamp(2rem,5vw,3rem)] font-bold text-cookie-darker text-shadow">🍪 曲奇挂机 · 灾变纪元</h1>
                 <p class="text-gray-600">点击曲奇，强化自身，应对随机事件！</p>
+                <button id="aboutButton" type="button" class="about-trigger"><i class="fa fa-info-circle mr-1"></i>关于 · <span id="aboutButtonVersion">v1.1.0</span></button>
             </header>
 
             <div class="bg-white/80 backdrop-blur-sm rounded-xl p-5 shadow-lg w-full text-center mb-6">
@@ -75,6 +76,38 @@
             <div class="p-4 overflow-y-auto scrollable flex-grow" id="inventoryGridContainer"></div>
         </div>
     </div>
+    <!-- 关于与更新弹窗 -->
+    <div id="aboutModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="about-card" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+            <div class="about-card-head">
+                <h2 id="aboutTitle"><i class="fa fa-info-circle mr-1"></i>关于 Cookies vs Zombies</h2>
+                <button id="closeAboutButton" type="button" aria-label="关闭关于页">&times;</button>
+            </div>
+            <div class="about-card-body">
+                <div class="about-hero">
+                    <div class="about-hero-title">🍪 曲奇挂机 · 灾变纪元</div>
+                    <div class="about-version">当前版本 <strong id="aboutVersion">v1.1.0</strong></div>
+                </div>
+                <p class="about-desc">在烘焙世界收集曲奇、强化点击与声望，10 级解锁商店与背包。当前 v1.1.0 为可玩先行版，完整目标形态是肉鸽类挂机冲塔（后续会加入等待、反应力与瞄准玩法）。普通版不含任何作弊功能，随机事件固定开启。</p>
+                <div class="about-update-box">
+                    <div class="about-section-title">版本与更新</div>
+                    <div class="about-actions">
+                        <button id="checkUpdateBtn" type="button" class="about-btn primary">检查更新</button>
+                        <a id="getLatestLink" class="about-btn" href="https://github.com/slfftz2011/Cookies.vs.Zombies/releases/latest" target="_blank" rel="noopener noreferrer">获取最新版本</a>
+                    </div>
+                    <div id="updateResult" class="about-result" role="status" aria-live="polite">打开本页会自动检查更新。</div>
+                    <div id="updateAssets" class="about-assets"></div>
+                    <p class="about-note">检查更新会通过 GitHub 公共接口读取最新正式版信息；网络不可用或被限流时，仍可点击“获取最新版本”前往发布页。</p>
+                </div>
+                <div class="about-links">
+                    <a id="aboutRepoLink" href="https://github.com/slfftz2011/Cookies.vs.Zombies" target="_blank" rel="noopener noreferrer"><i class="fa fa-github mr-1"></i>GitHub 仓库</a>
+                    <a id="aboutIssuesLink" href="https://github.com/slfftz2011/Cookies.vs.Zombies/issues" target="_blank" rel="noopener noreferrer">问题反馈</a>
+                    <span>许可证：MIT</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <button id="chatFab" aria-label="聊天">
         <i class="fa fa-comments"></i>
         <span id="chatFabBadge" hidden>0</span>
@@ -87,8 +120,10 @@
      <script src="./game.js"></script>
      <script src="./events.js"></script>
      
-     <!-- 指令模块（作弊开关默认关闭，见 dev.example.js） -->
+     <!-- 指令模块（公开版默认关闭作弊，本地开发见 dev.example.js） -->
      <script src="./commands.js"></script>
+     <!-- 关于页与更新检查 -->
+     <script src="./about.js"></script>
      
      <!-- 启动 -->
      <script src="./main.js"></script>
