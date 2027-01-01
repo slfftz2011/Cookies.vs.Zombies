@@ -24,12 +24,29 @@ function parseNumberWithSuffix(str, floorResult = true) {
 }
 function calcUpgradeCost(level){ return Math.floor(gameState.baseUpgradeCost * Math.pow(gameState.upgradeCostMultiplier, level)); }
 function calcRepCost(level){ if(level>=30) return Infinity; return Math.floor(gameState.baseReputationCost * Math.pow(gameState.reputationCostMultiplier, level)); }
-function applyBuffValue(base, type){ 
-    let val=base; 
-    for(let b of gameState.activeBuffs){ 
-        if(b.target===type || b.target==='both') val = b.isMultiplier ? val * (1 + b.value) : val + b.value; 
-    } 
-    return Math.max(0, val); 
+// 限时 buff 的唯一判据是绝对到期时间 expireTime，不依赖 setTimeout 回调
+function isBuffActive(buff, now=Date.now()){
+    if(!buff) return false;
+    if(buff.permanent === true) return true;
+    return typeof buff.expireTime === 'number' && buff.expireTime > now;
+}
+// 清理已过期（或缺少到期时间）的非永久 buff，返回清理数量
+function pruneExpiredBuffs(now=Date.now()){
+    const list = gameState.activeBuffs;
+    if(!Array.isArray(list)){ gameState.activeBuffs = []; return 0; }
+    const kept = list.filter(b => isBuffActive(b, now));
+    if(kept.length === list.length) return 0;
+    gameState.activeBuffs = kept;
+    return list.length - kept.length;
+}
+function applyBuffValue(base, type){
+    const now = Date.now();
+    let val=base;
+    for(let b of gameState.activeBuffs){
+        if(!isBuffActive(b, now)) continue;
+        if(b.target===type || b.target==='both') val = b.isMultiplier ? val * (1 + b.value) : val + b.value;
+    }
+    return Math.max(0, val);
 }
 
 // --- DOM 获取 ---

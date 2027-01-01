@@ -148,6 +148,14 @@ async function loadGame() {
                     gameState[key] = data[key];
                 }
             }
+
+            // 读档即按绝对到期时间清理限时 buff：已过期或缺少 expireTime 的一律丢弃，
+            // 避免刷新 / 重开 / 换设备后过期效果继续生效（旧逻辑只靠 setTimeout，读档不过滤）
+            if (!Array.isArray(gameState.activeBuffs)) {
+                setState('activeBuffs', [], 'system');
+            } else {
+                pruneExpiredBuffs(Date.now());
+            }
         } catch (e) { 
             console.warn('存档读取失败', e); 
         }
@@ -155,6 +163,8 @@ async function loadGame() {
 }
 
 async function saveGame() { 
+    // 写入前先清掉过期 buff，存档里不再保留"僵尸效果"
+    pruneExpiredBuffs();
     // 读取时会自动触发 Proxy 的 get，拿到的是真实数据，这里不需要改
     await Preferences.set({ key: SAVE_KEY, value: JSON.stringify(gameState) }); 
 }
