@@ -4,7 +4,7 @@
     "private": true,
     "scripts": {
       "build": "echo 'no build step'",
-      "sync": "npm run build:css && npx cap sync android"
+      "sync": "npx cap sync android"
     },        
     "dependencies": {
       "@capacitor/core": "^6.0.0",

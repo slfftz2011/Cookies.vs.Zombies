@@ -1,18 +1,37 @@
 // [模块 6] 作弊指令代码
 function syncLastUpdate() { setState('lastUpdate', Date.now(), 'command'); }
 
+// 作弊模式开关：默认关闭。本地开发/测试时在控制台执行 window.isDev = true（或参考 dev.example.js）即可开启。
+var isDev = typeof isDev !== 'undefined' ? isDev : false;
+function isDevMode() { return typeof isDev !== 'undefined' && !!isDev; }
+
 function handleCommand(cmd) {
-    // 核心安全判断：如果 isDev 没定义，或者定义为 false，直接拦截
-    if (typeof isDev === 'undefined' || !isDev) {
-        addChatMessage("🔒系统", "作弊模式未开启", System);
+    const parts = cmd.trim().split(/\s+/);
+    const main = parts[0];
+    const dev = isDevMode();
+
+    if (main === '/help') {
+        const general = "通用：/help | /event stop 关闭随机事件 | /event start 开启随机事件 | /event clear 清除临时事件效果";
+        const cheat = "作弊：/cookie set/add/remove <数量> | /shop lock/unlock <层数> | /level click/rep set/add/remove <数值> | /good give/clear <商品ID> <数量> | /event happen <0~4> | /attribute click/auto add/mul <数值> <UUID> | /attribute remove <UUID>";
+        addChatMessage("指令表", dev ? general + " ｜ " + cheat : general + "（作弊指令未开启）", System);
         return;
     }
 
-    const parts = cmd.trim().split(/\s+/);
-    const main = parts[0];
+    // 随机事件开关属于普通玩法设置，任何玩家都可以用，不依赖作弊模式
+    if (main === '/event' && parts[1]) {
+        if (parts[1] === 'stop') { setEventEnabled(false); return; }
+        if (parts[1] === 'start') {
+            if (!isEventEnabled()) setEventEnabled(true);
+            else addChatMessage("事件", "已在运行中", System);
+            return;
+        }
+        if (parts[1] === 'clear') { stopAllActiveEvents(); updateUI(); return; }
+        if (!dev) { addChatMessage("🔒系统", "作弊模式未开启", System); return; }
+    }
 
-    if (main === '/help') {
-        addChatMessage("指令表", "/cookie set/add/remove <数量> | /shop lock/unlock <层数> | /level click/rep set/add/remove <数值> | /good give/clear <商品ID> <数量> | /event happen <0~4> /event stop /event start /event clear | /attribute click/auto add/mul <数值> <UUID> /attribute remove <UUID>", System);
+    // 核心安全判断：如果 isDev 没开启，其余指令直接拦截
+    if (!dev) {
+        addChatMessage("🔒系统", "作弊模式未开启", System);
         return;
     }
     if (main === '/cookie' && parts[1] && parts[2]) {
@@ -85,12 +104,7 @@ function handleCommand(cmd) {
             const eid = parseInt(parts[2]);
             if (!isNaN(eid) && eid >= 0 && eid < eventList.length) forceEventById(eid);
             else addChatMessage("事件", "ID范围 0-4", System);
-        } else if (parts[1] === 'stop') { setEventEnabled(false); }
-        else if (parts[1] === 'start') {
-            if (!isEventEnabled()) { setEventEnabled(true); }
-            else { addChatMessage("事件", "已在运行中", System); }
-        } else if (parts[1] === 'clear') { stopAllActiveEvents(); }
-        else { addChatMessage("错误", "用法错误", System); }
+        } else { addChatMessage("错误", "用法错误", System); }
         return;
     }
     if (main === '/attribute' && parts[1]) {
