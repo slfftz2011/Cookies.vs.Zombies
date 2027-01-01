@@ -186,30 +186,8 @@ async function loadGame() {
     const data = pickNewestSave(parseSave(nativeRaw), parseSave(localRaw));
     if (!data) return false;
     try {
-        // 由于 gameState 被 Proxy 拦截，直接 Object.assign 会报错并被标记作弊。
-        // 必须通过我们的合法接口 (setState) 或安全属性逐一恢复
-        for (let key in data) {
-            // 核心数值必须走接口，来源标记为 'system'
-            if (['cookies', 'clickValue', 'autoValue', 'upgradeLevel', 'reputationLevel', 'totalItemBonus'].includes(key)) {
-                setState(key, data[key], 'system');
-            } 
-            // 数组和对象直接覆盖
-            else if (key === 'inventory' || key === 'activeBuffs') {
-                setState(key, data[key], 'system');
-            }
-            // 其他非敏感属性允许直接赋值 (如 shopUnlocked, cheatFlag 等)
-            else {
-                gameState[key] = data[key];
-            }
-        }
-
-        // 读档即按绝对到期时间清理限时 buff：已过期或缺少 expireTime 的一律丢弃，
-        // 避免刷新 / 重开 / 换设备后过期效果继续生效（旧逻辑只靠 setTimeout，读档不过滤）
-        if (!Array.isArray(gameState.activeBuffs)) {
-            setState('activeBuffs', [], 'system');
-        } else {
-            pruneExpiredBuffs(Date.now());
-        }
+        // 统一走白名单校验与写回（敏感字段走 setState，非法/过期数据被过滤）
+        applySaveData(data, { preserveLastUpdate: true });
     } catch (e) { 
         console.warn('存档读取失败', e); 
     }

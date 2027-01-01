@@ -2,3 +2,6 @@ www/dev.js
 .idea/*
 cvz-release.jks
 base64.txt
+
+__pycache__/
+*.pyc

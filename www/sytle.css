@@ -15,8 +15,19 @@
     .scrollable::-webkit-scrollbar-thumb { background-color: #d4a76a; border-radius: 10px; }
     @keyframes clickEffect { 0% { transform: scale(1); } 50% { transform: scale(0.92); } 100% { transform: scale(1); } }
     .clicking { animation: clickEffect 0.15s ease-in-out; }
-    @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-35px); } }
-    .floating { position: absolute; pointer-events: none; animation: floatUp 0.8s ease-out forwards; font-weight: bold; text-shadow: 1px 1px 0 rgba(0,0,0,0.3); z-index: 500; }
+    @keyframes floatUp {
+        0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        100% { opacity: 0; transform: translate(-50%, calc(-50% - 46px)) scale(1.06); }
+    }
+    .floating {
+        position: absolute; left: 0; top: 0;
+        transform: translate(-50%, -50%);
+        pointer-events: none; user-select: none; -webkit-user-select: none; white-space: nowrap;
+        animation: floatUp 0.8s ease-out forwards;
+        font-weight: bold; font-size: 20px; line-height: 1; color: #7c2d12;
+        text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.7);
+        z-index: 500; will-change: transform, opacity;
+    }
     @keyframes levelUp { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
     .level-up-animation { animation: levelUp 0.4s ease; }
     .toast-message {
@@ -218,6 +229,19 @@ body.is-mobile .shop-item { cursor: pointer; -webkit-tap-highlight-color: transp
   font-size: 12px; color: #6b7280;
 }
 .about-links a { color: #b45309; text-decoration: underline; }
+
+/* 存档管理 */
+#saveModal { z-index: 70; padding: 16px; }
+.save-summary {
+  display: flex; flex-wrap: wrap; gap: 6px 14px;
+  padding: 10px 12px; margin-bottom: 12px;
+  border: 1px solid #f1e3cc; border-radius: 10px; background: #fffaf2;
+  font-size: 12.5px; line-height: 1.6; color: #4b5563;
+}
+.save-summary-item { white-space: nowrap; }
+.about-btn.danger { border-color: #fecaca; color: #b91c1c; background: #fff; }
+.about-btn.danger:hover { background: #fef2f2; }
+.about-btn.danger.confirm { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 @media (max-width: 640px) {
   .about-card { max-height: 82vh; }
   .about-btn { min-height: 40px; flex: 1 1 auto; }

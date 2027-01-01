@@ -1,17 +1,29 @@
 // [模块 1] 基础状态与常量数据
 
-const _internalState = {
-    cookies: 500,
-    clickValue: 5, autoValue: 1, lastUpdate: Date.now(),
-    upgradeLevel: 0, baseUpgradeCost: 8, upgradeCostMultiplier: 1.4, upgradeValueIncrease: 2,
-    reputationLevel: 0, maxReputationWithoutNewCurrency: 30, baseReputationCost: 1600, reputationCostMultiplier: 1.95, reputationAutoGainIncrease: 2,
-    shopUnlocked: false, shopRowsUnlocked: 1, itemsPerRow: 8,
-    inventoryUnlocked: false, inventorySlots: 4, maxInventorySlots: 104, slotUnlockLevel: 10, slotUnlockInterval: 5,
-    inventory: [], totalItemBonus: 0,
-    activeBuffs: [],
-    eventEnabled: true, lastNegativeEventAt: 0,
-    cheatFlag: false 
-};
+// 新存档初始状态：读档失败、重置存档、创建新档都从这里取默认值
+function createDefaultState() {
+    return {
+        cookies: 500,
+        clickValue: 5, autoValue: 1, lastUpdate: Date.now(),
+        upgradeLevel: 0, baseUpgradeCost: 8, upgradeCostMultiplier: 1.4, upgradeValueIncrease: 2,
+        reputationLevel: 0, maxReputationWithoutNewCurrency: 30, baseReputationCost: 1600, reputationCostMultiplier: 1.95, reputationAutoGainIncrease: 2,
+        shopUnlocked: false, shopRowsUnlocked: 1, itemsPerRow: 8,
+        inventoryUnlocked: false, inventorySlots: 4, maxInventorySlots: 104, slotUnlockLevel: 10, slotUnlockInterval: 5,
+        inventory: [], totalItemBonus: 0,
+        activeBuffs: [],
+        eventEnabled: true, lastNegativeEventAt: 0,
+        savedAt: 0, cheatFlag: false
+    };
+}
+
+const _internalState = createDefaultState();
+
+// 将当前状态就地恢复为初始存档（保留 Proxy 包装与已注册的事件监听）
+function resetInternalState() {
+    const fresh = createDefaultState();
+    Object.keys(fresh).forEach(key => { _internalState[key] = fresh[key]; });
+    return fresh;
+}
 
 // 【核心防御】：拦截所有敏感数值的直接修改
 const sensitiveKeys = ['cookies', 'clickValue', 'autoValue', 'upgradeLevel', 'reputationLevel', 'totalItemBonus'];

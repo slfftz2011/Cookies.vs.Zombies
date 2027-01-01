@@ -1,14 +1,43 @@
 // [模块 3] 核心玩法逻辑（点击、购买、升级）
 
+// 解析点击坐标：桌面端取 MouseEvent 的 clientX/clientY，触摸端从 touches/changedTouches 取；
+// 键盘触发或坐标缺失（0,0）时回退到按钮中心。返回值相对按钮左上角，供漂浮文字定位
+function resolveClickPoint(event){
+    let cx = null, cy = null;
+    if (event) {
+        const pt = (event.touches && event.touches[0]) || (event.changedTouches && event.changedTouches[0]) || event;
+        if (pt && typeof pt.clientX === 'number' && typeof pt.clientY === 'number'
+            && isFinite(pt.clientX) && isFinite(pt.clientY) && (pt.clientX !== 0 || pt.clientY !== 0)) {
+            cx = pt.clientX; cy = pt.clientY;
+        }
+    }
+    const rect = cookieBtn.getBoundingClientRect();
+    if (cx === null || cy === null) {
+        cx = rect.left + rect.width / 2;
+        cy = rect.top + rect.height / 2;
+    }
+    return {
+        x: Math.max(0, Math.min(rect.width, cx - rect.left - cookieBtn.clientLeft)),
+        y: Math.max(0, Math.min(rect.height, cy - rect.top - cookieBtn.clientTop))
+    };
+}
+
+function spawnFloatingText(amount, event){
+    const pt = resolveClickPoint(event);
+    const fl = document.createElement('div');
+    fl.className = 'floating';
+    fl.textContent = `+${formatNumber(Math.floor(amount))}`;
+    fl.style.left = `${pt.x}px`;
+    fl.style.top = `${pt.y}px`;
+    cookieBtn.appendChild(fl);
+    setTimeout(() => fl.remove(), 850);
+}
+
 function gainCookies(amount, event, isSilent=false){ 
     let finalAmount = isSilent ? amount : applyBuffValue(amount, 'click'); 
     modifyState('cookies', finalAmount, 'click');
     
-    if(!isSilent && event){ 
-        let fl=document.createElement('div'); fl.className='floating'; fl.innerText=`+${formatNumber(Math.floor(finalAmount))}`;
-        let rect=cookieBtn.getBoundingClientRect(), x=event.clientX-rect.left, y=event.clientY-rect.top; 
-        fl.style.left=`${x}px`; fl.style.top=`${y}px`; cookieBtn.appendChild(fl); setTimeout(()=>fl.remove(),800); 
-    } 
+    if(!isSilent && event) spawnFloatingText(finalAmount, event);
     updateUI(); 
 }
 
