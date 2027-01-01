@@ -6,18 +6,55 @@ const EVENT_NEWBIE_PROTECT_LEVEL = 10;
 // 负面事件冷却：一次负面事件后 5 分钟内不再抽到负面事件
 const EVENT_NEGATIVE_COOLDOWN_MS = 5 * 60 * 1000;
 
-function isEventEnabled(){ return gameState.eventEnabled !== false; }
+// 事件开关策略：当前版本锁定开启。普通玩家看不到开关，也不能用指令/控制台关闭；
+// 仅作弊模式（isDev）保留调试开关。
+// 后续“创建存档时可设置是否启用作弊与事件”接入后，把 EVENTS_LOCKED_ON 改为 false，
+// 并让 canControlEvents / isEventEnabled 读取存档创建时的选项即可。
+const EVENTS_LOCKED_ON = true;
+function isEventsLockedOn(){ return EVENTS_LOCKED_ON === true; }
+function canControlEvents(){
+    if(!isEventsLockedOn()) return true;
+    return typeof isDevMode === 'function' && isDevMode();
+}
+function isEventEnabled(){
+    // 锁定期间普通模式始终视为开启，即使存档或控制台把 eventEnabled 写成了 false
+    if(!canControlEvents()) return true;
+    return gameState.eventEnabled !== false;
+}
 function stopEventLoop(){ if(eventInterval){ clearInterval(eventInterval); eventInterval = null; } }
 function startEventLoop(){ stopEventLoop(); if(!isEventEnabled()) return; eventInterval=setInterval(()=>{ if(!isEventEnabled()) return; let r=Math.random(); if(r<0.38) triggerRandomEvent(); }, 43000); }
+
+// 锁定期间纠正存档：普通模式读到 eventEnabled:false（旧版本关闭过，或改档）时强制恢复开启
+function enforceEventPolicy(opts){
+    const options = opts || {};
+    if(canControlEvents()) return false;
+    if(gameState.eventEnabled === true) return false;
+    setState('eventEnabled', true, 'system');
+    if(!options.silent) addChatMessage("🔒系统", "当前版本随机事件固定开启，已恢复为开启状态", System);
+    return true;
+}
 
 function updateEventBadge(){
     const badge = document.getElementById('eventToggleBadge');
     if(!badge) return;
+    const controllable = canControlEvents();
     const on = isEventEnabled();
+    if(controllable){
+        badge.hidden = false;
+        badge.style.display = '';
+        badge.tabIndex = 0;
+        badge.setAttribute('aria-hidden', 'false');
+        badge.title = on ? "调试开关：点击关闭随机事件" : "调试开关：点击开启随机事件";
+    } else {
+        // 普通玩家：事件固定开启，不提供任何可点击的关闭入口
+        badge.hidden = true;
+        badge.style.display = 'none';
+        badge.tabIndex = -1;
+        badge.setAttribute('aria-hidden', 'true');
+    }
     badge.textContent = on ? "事件ON" : "事件OFF";
     badge.classList.toggle('is-off', !on);
     badge.setAttribute('aria-pressed', on ? 'true' : 'false');
-    badge.title = on ? "点击关闭随机事件" : "点击开启随机事件";
 }
 
 function stopAllActiveEvents(){
@@ -30,12 +67,20 @@ function stopAllActiveEventsAndDisable(){
     setEventEnabled(false);
 }
 
-// 统一的开/关入口：UI 徽标点击、/event stop|start 都走这里
+// 统一的开/关入口：作弊调试按钮点击、/event stop|start 都走这里
+// 普通模式（事件锁定开启）下任何关闭请求都会被忽略并提示
 function setEventEnabled(enabled, opts){
     const options = opts || {};
-    const next = !!enabled;
     const was = isEventEnabled();
-    gameState.eventEnabled = next;
+    let next = !!enabled;
+    if(!canControlEvents()){
+        const wantOff = !next;
+        next = true;
+        if(wantOff && !options.silent){
+            addChatMessage("🔒系统", "随机事件当前为锁定开启状态，无法关闭", System);
+        }
+    }
+    if(gameState.eventEnabled !== next) setState('eventEnabled', next, 'system');
     if(next){
         startEventLoop();
     } else {

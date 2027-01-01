@@ -154,6 +154,7 @@ body.is-mobile .shop-item { cursor: pointer; -webkit-tap-highlight-color: transp
   -webkit-tap-highlight-color: transparent;
   transition: background-color .15s ease, transform .1s ease;
 }
+.event-toggle[hidden] { display: none; }
 .event-toggle:active { transform: scale(.95); }
 .event-toggle.is-off { background: #6b7280; color: #f3f4f6; }
 .event-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

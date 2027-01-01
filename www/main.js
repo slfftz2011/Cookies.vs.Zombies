@@ -149,6 +149,8 @@ const SAVE_KEY = 'cvz_save';
 // - Capacitor Preferences：原生端额外一份（兼容旧版本只存在原生里的存档）
 function buildSavePayload() {
     pruneExpiredBuffs();
+    // 锁定期间普通模式存档始终写入 eventEnabled:true，避免控制台篡改的状态被持久化
+    enforceEventPolicy({ silent: true });
     gameState.savedAt = Date.now();
     return JSON.stringify(gameState);
 }
@@ -240,7 +242,10 @@ function bindSaveLifecycle() {
 
 // 6. 统一初始化与 UI 绑定
 window.addEventListener('load', async () => {
-    await loadGame(); calculateTotalBonus(); updateUI();
+    await loadGame();
+    // 事件锁定策略：普通模式下旧存档若为关闭状态，读档后立即恢复开启
+    enforceEventPolicy();
+    calculateTotalBonus(); updateUI();
     
     shopContainer    = document.getElementById('shopItemsContainer');
     invGridContainer = document.getElementById('inventoryGridContainer');
@@ -258,7 +263,10 @@ window.addEventListener('load', async () => {
     [shopModal, invModal].forEach(modal => { if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); }); });
 
     const eventToggle = document.getElementById('eventToggleBadge');
-    if (eventToggle) eventToggle.addEventListener('click', () => setEventEnabled(!isEventEnabled()));
+    if (eventToggle) eventToggle.addEventListener('click', () => {
+        if (!canControlEvents()) return; // 普通玩家没有关闭事件的入口
+        setEventEnabled(!isEventEnabled());
+    });
     updateEventBadge();
     startEventLoop();
     bindSaveLifecycle();

@@ -11,13 +11,24 @@ function handleCommand(cmd) {
     const dev = isDevMode();
 
     if (main === '/help') {
-        const general = "通用：/help | /event stop 关闭随机事件 | /event start 开启随机事件 | /event clear 清除临时事件效果";
-        const cheat = "作弊：/cookie set/add/remove <数量> | /shop lock/unlock <层数> | /level click/rep set/add/remove <数值> | /good give/clear <商品ID> <数量> | /event happen <0~4> | /attribute click/auto add/mul <数值> <UUID> | /attribute remove <UUID>";
-        addChatMessage("指令表", dev ? general + " ｜ " + cheat : general + "（作弊指令未开启）", System);
+        const general = "通用：/help";
+        const cheat = "作弊：/event stop|start|clear | /cookie set/add/remove <数量> | /shop lock/unlock <层数> | /level click/rep set/add/remove <数值> | /good give/clear <商品ID> <数量> | /event happen <0~4> | /attribute click/auto add/mul <数值> <UUID> | /attribute remove <UUID>";
+        addChatMessage("指令表", dev ? general + " ｜ " + cheat : general + "（随机事件当前固定开启；作弊指令未开启）", System);
         return;
     }
 
-    // 随机事件开关属于普通玩法设置，任何玩家都可以用，不依赖作弊模式
+    // 随机事件当前版本锁定开启：普通玩家输入关闭类指令时给出明确提示（不开放关闭权限）
+    if (main === '/event' && ['stop', 'start', 'clear'].includes(parts[1]) && !dev) {
+        addChatMessage("🔒锁定", "随机事件当前为锁定开启状态，无法关闭", System);
+        return;
+    }
+
+    // 核心安全判断：如果 isDev 没开启，其余指令直接拦截
+    if (!dev) {
+        addChatMessage("🔒系统", "作弊模式未开启", System);
+        return;
+    }
+    // 事件调试开关（仅作弊模式）：复用 setEventEnabled / stopAllActiveEvents
     if (main === '/event' && parts[1]) {
         if (parts[1] === 'stop') { setEventEnabled(false); return; }
         if (parts[1] === 'start') {
@@ -26,12 +37,13 @@ function handleCommand(cmd) {
             return;
         }
         if (parts[1] === 'clear') { stopAllActiveEvents(); updateUI(); return; }
-        if (!dev) { addChatMessage("🔒系统", "作弊模式未开启", System); return; }
-    }
-
-    // 核心安全判断：如果 isDev 没开启，其余指令直接拦截
-    if (!dev) {
-        addChatMessage("🔒系统", "作弊模式未开启", System);
+        if (parts[1] === 'happen' && parts[2]) {
+            const eid = parseInt(parts[2]);
+            if (!isNaN(eid) && eid >= 0 && eid < eventList.length) forceEventById(eid);
+            else addChatMessage("事件", "ID范围 0-4", System);
+            return;
+        }
+        addChatMessage("错误", "用法错误", System);
         return;
     }
     if (main === '/cookie' && parts[1] && parts[2]) {
@@ -96,14 +108,6 @@ function handleCommand(cmd) {
         } else if (parts[1] === 'clear') {
             setState('inventory', gameState.inventory.filter(i => i.id !== id), 'command');
             calculateTotalBonus(); updateInventoryDisplay(); syncLastUpdate(); updateUI(); addChatMessage("指令", `清除 ${item.name}`, System);
-        } else { addChatMessage("错误", "用法错误", System); }
-        return;
-    }
-    if (main === '/event' && parts[1]) {
-        if (parts[1] === 'happen' && parts[2]) {
-            const eid = parseInt(parts[2]);
-            if (!isNaN(eid) && eid >= 0 && eid < eventList.length) forceEventById(eid);
-            else addChatMessage("事件", "ID范围 0-4", System);
         } else { addChatMessage("错误", "用法错误", System); }
         return;
     }
