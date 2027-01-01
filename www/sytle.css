@@ -136,3 +136,14 @@ body.is-mobile #chatPanel.open {
 @media (hover: hover) and (pointer: fine) {
   #chatFab, #mobileToastBox { display: none !important; }
 }
+/* 移动端可交互 tooltip（带购买按钮） */
+.global-tooltip.interactive { pointer-events: auto; }
+.global-tooltip .tooltip-action-btn {
+  display: block; width: 100%; margin-top: 8px; padding: 6px 10px;
+  border: none; border-radius: 8px; background: #f97316; color: #fff;
+  font-weight: 700; font-size: 13px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.global-tooltip .tooltip-action-btn:active { background: #ea580c; }
+.global-tooltip .tooltip-action-btn:disabled { background: #6b7280; cursor: default; }
+body.is-mobile .shop-item { cursor: pointer; -webkit-tap-highlight-color: transparent; }

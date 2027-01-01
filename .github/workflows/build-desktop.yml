@@ -46,6 +46,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         with:
           files: ${{ env.MSI_FILE }} # 使用重命名后的路径
-          generate_release_notes: true
+          # 不生成 release notes（由 APK 流水线统一生成），避免并发重复追加
+          prerelease: ${{ contains(github.ref_name, '-') }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

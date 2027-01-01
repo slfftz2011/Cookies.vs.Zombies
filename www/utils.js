@@ -67,27 +67,43 @@ function showToast(msg, isError=false){
     if(isError) d.style.background='#7f1a1a'; 
     document.body.appendChild(d); setTimeout(()=>d.remove(),2500);
 }
+function escapeHtml(str){
+    return String(str === undefined || str === null ? '' : str).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
 function addChatMessage(sender, text, className){
     let msgDiv=document.createElement('div');
     msgDiv.className=`${className.a} p-2 rounded-lg ${className.b}`;
-    msgDiv.innerHTML=`<span class="font-bold ${className.c}">${sender}:</span> ${text}`;
+    let senderSpan=document.createElement('span');
+    senderSpan.className=`font-bold ${className.c}`;
+    senderSpan.textContent=`${sender}:`;
+    msgDiv.appendChild(senderSpan);
+    msgDiv.appendChild(document.createTextNode(` ${text}`));
     chatDiv.appendChild(msgDiv); msgDiv.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
 // --- 全局 Tooltip ---
 let activeTooltip = null;
+function positionGlobalTooltip(x, y) {
+    if (!activeTooltip) return;
+    let rect = activeTooltip.getBoundingClientRect(), left = x + 15, top = y - rect.height - 8;
+    if (top < 10) top = y + 20;
+    if (left + rect.width > window.innerWidth - 10) left = window.innerWidth - rect.width - 10;
+    if (left < 10) left = 10;
+    activeTooltip.style.left = left + 'px'; activeTooltip.style.top = top + 'px';
+}
 function showGlobalTooltip(text, x, y) {
     if (activeTooltip) activeTooltip.remove();
     let div = document.createElement('div'); div.className = 'global-tooltip'; div.innerHTML = text;
     document.body.appendChild(div);
-    let rect = div.getBoundingClientRect(), left = x + 15, top = y - rect.height - 8;
-    if (top < 10) top = y + 20;
-    if (left + rect.width > window.innerWidth - 10) left = window.innerWidth - rect.width - 10;
-    div.style.left = left + 'px'; div.style.top = top + 'px'; activeTooltip = div;
+    activeTooltip = div;
+    positionGlobalTooltip(x, y);
 }
 function hideGlobalTooltip() { if (activeTooltip) { activeTooltip.remove(); activeTooltip = null; } }
+function buildTooltipContent(title, desc, bonus, priceInfo, stackInfo) {
+    return `<strong>${escapeHtml(title)}</strong><br>${escapeHtml(desc)}<br>✨ 点击收益 +${escapeHtml(bonus)}<br>💰 ${escapeHtml(priceInfo)}<br>📦 ${escapeHtml(stackInfo)}`;
+}
 function bindTooltip(el, title, desc, bonus, priceInfo, stackInfo) {
-    el.addEventListener('mouseenter', (e) => showGlobalTooltip(`<strong>${title}</strong><br>${desc}<br>✨ 点击收益 +${bonus}<br>💰 ${priceInfo}<br>📦 ${stackInfo}`, e.clientX, e.clientY));
+    el.addEventListener('mouseenter', (e) => showGlobalTooltip(buildTooltipContent(title, desc, bonus, priceInfo, stackInfo), e.clientX, e.clientY));
     el.addEventListener('mouseleave', hideGlobalTooltip);
 }
 
@@ -126,10 +142,14 @@ function renderShop(){
         shopItemsData[r].forEach(item=>{ 
             let cnt=gameState.inventory.find(i=>i.id===item.id)?.count||0; let maxed=cnt>=item.maxStack; 
             let btnDiv=document.createElement('div'); 
-            btnDiv.className=`bg-white border rounded-xl p-2 w-28 text-center shadow-sm ${maxed?'opacity-60': 'cursor-pointer hover:scale-105 transition'}`; 
-            if(!maxed) btnDiv.onclick=()=>buyItem(item); 
-            btnDiv.innerHTML=`<i class="fa ${item.icon} text-2xl text-shop"></i><div class="font-bold text-sm">${item.name}</div><div class="text-green-600 text-xs">+${item.bonus}</div><div class="text-xs">${formatNumber(item.price)}</div><div class="text-[10px]">${cnt}/${item.maxStack}</div>`; 
-            bindTooltip(btnDiv, item.name, item.desc, item.bonus, `${formatNumber(item.price)}曲奇`, `${cnt}/${item.maxStack}个`); 
+            btnDiv.className=`shop-item bg-white border rounded-xl p-2 w-28 text-center shadow-sm ${maxed?'opacity-60': 'cursor-pointer hover:scale-105 transition'}`; 
+            // 桌面端：悬停看说明、点击直接购买；移动端：点按先看说明，再点弹层里的“购买”按钮，
+            // 避免手指一点就扣款、连说明都来不及看（且弹层能显示购买前的最新数量）
+            const mobile = typeof isMobileDevice === 'function' && isMobileDevice();
+            if(!maxed && !mobile) btnDiv.onclick=()=>buyItem(item); 
+            btnDiv.innerHTML=`<i class="fa ${item.icon} text-2xl text-shop"></i><div class="font-bold text-sm">${escapeHtml(item.name)}</div><div class="text-green-600 text-xs">+${item.bonus}</div><div class="text-xs">${formatNumber(item.price)}</div><div class="text-[10px]">${cnt}/${item.maxStack}</div>`; 
+            const tooltipOpts = mobile ? { actionLabel: maxed ? '已满' : '购买 1 个', disabled: maxed, onAction: () => buyItem(item) } : undefined;
+            bindTooltip(btnDiv, item.name, item.desc, item.bonus, `${formatNumber(item.price)}曲奇`, `${cnt}/${item.maxStack}个`, tooltipOpts); 
             itemsDiv.appendChild(btnDiv); 
         }); 
         shopContainer.appendChild(rowDiv); 

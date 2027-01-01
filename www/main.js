@@ -95,27 +95,45 @@ applyMobileMode();
 (mqCoarse.addEventListener || mqCoarse.addListener).call(mqCoarse, 'change', applyMobileMode);
 window.addEventListener('orientationchange', () => setTimeout(applyMobileMode, 200));
 
-// 4. 移动端 Tooltip 重写
-const originalBind = bindTooltip;
-bindTooltip = function(el, title, desc, bonus, priceInfo, stackInfo) {
-    const tooltipContent = `<strong>${title}</strong><br>${desc}<br>✨ 点击收益 +${bonus}<br>💰 ${priceInfo}<br>📦 ${stackInfo}`;
+// 4. 移动端 Tooltip 重写：点按查看详情；document 级“点外部关闭”只绑定一次
+let mobileTooltipDismissBound = false;
+function ensureMobileTooltipDismiss() {
+    if (mobileTooltipDismissBound) return;
+    mobileTooltipDismissBound = true;
+    document.addEventListener('click', function(e) {
+        if (activeTooltip && !activeTooltip.contains(e.target)) hideGlobalTooltip();
+    });
+}
+bindTooltip = function(el, title, desc, bonus, priceInfo, stackInfo, opts) {
+    const tooltipContent = buildTooltipContent(title, desc, bonus, priceInfo, stackInfo);
     if (isMobileDevice()) { 
+        ensureMobileTooltipDismiss();
         el.addEventListener('click', function(e) {
             e.stopPropagation();
-            if (activeTooltip && activeTooltip._triggerEl === el) hideGlobalTooltip();
-            else { showGlobalTooltip(tooltipContent, e.clientX || e.touches[0].clientX, e.clientY || e.touches[0].clientY); if (activeTooltip) activeTooltip._triggerEl = el; }
-        });
-        document.addEventListener('click', function(e) { if (activeTooltip && !activeTooltip.contains(e.target) && e.target !== el) hideGlobalTooltip(); });
-    } else {
-        el.addEventListener('mouseenter', (e) => showGlobalTooltip(tooltipContent, e.clientX, e.clientY));
-        el.addEventListener('mousemove', (e) => {
-            if (activeTooltip) {
-                let rect = activeTooltip.getBoundingClientRect(), left = e.clientX + 15, top = e.clientY - rect.height - 8;
-                if (top < 10) top = e.clientY + 20;
-                if (left + rect.width > window.innerWidth - 10) left = window.innerWidth - rect.width - 10;
-                activeTooltip.style.left = left + 'px'; activeTooltip.style.top = top + 'px';
+            if (activeTooltip && activeTooltip._triggerEl === el) { hideGlobalTooltip(); return; }
+            showGlobalTooltip(tooltipContent, e.clientX, e.clientY);
+            if (!activeTooltip) return;
+            activeTooltip._triggerEl = el;
+            // 需要用户确认的操作（如购买）放在弹层里，点按商品本身不再直接扣款
+            if (opts) {
+                activeTooltip.classList.add('interactive');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'tooltip-action-btn';
+                btn.textContent = opts.actionLabel || '确定';
+                if (opts.disabled) btn.disabled = true;
+                btn.addEventListener('click', function(ev) {
+                    ev.stopPropagation();
+                    hideGlobalTooltip();
+                    if (!opts.disabled && typeof opts.onAction === 'function') opts.onAction();
+                });
+                activeTooltip.appendChild(btn);
+                positionGlobalTooltip(e.clientX, e.clientY);
             }
         });
+    } else {
+        el.addEventListener('mouseenter', (e) => showGlobalTooltip(tooltipContent, e.clientX, e.clientY));
+        el.addEventListener('mousemove', (e) => positionGlobalTooltip(e.clientX, e.clientY));
         el.addEventListener('mouseleave', hideGlobalTooltip);
     }
 };
