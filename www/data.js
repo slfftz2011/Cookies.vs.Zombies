@@ -9,6 +9,7 @@ const _internalState = {
     inventoryUnlocked: false, inventorySlots: 4, maxInventorySlots: 104, slotUnlockLevel: 10, slotUnlockInterval: 5,
     inventory: [], totalItemBonus: 0,
     activeBuffs: [],
+    eventEnabled: true, lastNegativeEventAt: 0,
     cheatFlag: false 
 };
 

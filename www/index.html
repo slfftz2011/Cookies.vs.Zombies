@@ -50,7 +50,7 @@
 
         <!-- 右侧聊天 & 事件面板 -->
         <div id="chatPanel" class="w-full lg:w-96 flex flex-col bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl border border-amber-200 overflow-hidden h-[600px] lg:h-[80vh]">
-            <div class="bg-chat text-white p-3 flex items-center gap-2"><i class="fa fa-comments"></i><span class="font-bold">闲聊广场 · 事件播报</span><span id="eventToggleBadge" class="ml-auto text-xs bg-green-700 px-2 py-0.5 rounded-full">事件ON</span></div>
+            <div class="bg-chat text-white p-3 flex items-center gap-2"><i class="fa fa-comments"></i><span class="font-bold">闲聊广场 · 事件播报</span><button id="eventToggleBadge" type="button" class="ml-auto text-xs bg-green-700 px-2.5 py-1 rounded-full event-toggle" title="点击关闭随机事件" aria-pressed="true">事件ON</button></div>
             <div id="chatMessages" class="flex-1 overflow-y-auto p-3 space-y-2 text-sm bg-gray-50 scrollable"></div>
             <div class="p-2 border-t flex gap-2 bg-white">
                 <input type="text" id="chatInput" placeholder="输入消息或作弊指令 (/help)" class="flex-1 border rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300">

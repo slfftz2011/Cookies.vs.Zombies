@@ -147,3 +147,16 @@ body.is-mobile #chatPanel.open {
 .global-tooltip .tooltip-action-btn:active { background: #ea580c; }
 .global-tooltip .tooltip-action-btn:disabled { background: #6b7280; cursor: default; }
 body.is-mobile .shop-item { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* 事件开关徽标（可点击的按钮） */
+.event-toggle {
+  border: none; cursor: pointer; font-weight: 700; line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .15s ease, transform .1s ease;
+}
+.event-toggle:active { transform: scale(.95); }
+.event-toggle.is-off { background: #6b7280; color: #f3f4f6; }
+.event-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 640px) and (hover: none), (pointer: coarse) {
+  .event-toggle { min-height: 30px; padding: 4px 10px; }
+}

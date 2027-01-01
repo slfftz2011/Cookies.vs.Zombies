@@ -257,6 +257,9 @@ window.addEventListener('load', async () => {
     if (closeInv && invModal) closeInv.addEventListener('click', () => invModal.classList.add('hidden'));
     [shopModal, invModal].forEach(modal => { if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); }); });
 
+    const eventToggle = document.getElementById('eventToggleBadge');
+    if (eventToggle) eventToggle.addEventListener('click', () => setEventEnabled(!isEventEnabled()));
+    updateEventBadge();
     startEventLoop();
     bindSaveLifecycle();
     setInterval(saveGame, 15000);

@@ -85,9 +85,9 @@ function handleCommand(cmd) {
             const eid = parseInt(parts[2]);
             if (!isNaN(eid) && eid >= 0 && eid < eventList.length) forceEventById(eid);
             else addChatMessage("事件", "ID范围 0-4", System);
-        } else if (parts[1] === 'stop') { stopAllActiveEventsAndDisable(); }
+        } else if (parts[1] === 'stop') { setEventEnabled(false); }
         else if (parts[1] === 'start') {
-            if (!eventEnabled) { eventEnabled = true; startEventLoop(); document.getElementById('eventToggleBadge').innerText = "事件ON"; addChatMessage("🌤️ 事件", "已重新开启", System); }
+            if (!isEventEnabled()) { setEventEnabled(true); }
             else { addChatMessage("事件", "已在运行中", System); }
         } else if (parts[1] === 'clear') { stopAllActiveEvents(); }
         else { addChatMessage("错误", "用法错误", System); }
