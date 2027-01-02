@@ -50,6 +50,7 @@ CVZ_BASE_URL=http://127.0.0.1:8765/ CVZ_REPO=/path/to/repo python3 tests/test_v1
 - 渲染外部/用户文本一律使用 `textContent`，不要拼 `innerHTML`；远端链接只允许指向本仓库 GitHub 地址。
 - 普通玩家不应获得作弊入口；新增作弊能力必须位于 `commands.js` 的 `isDev` 隔离内，并补充对应测试。
 - 版本号三处保持一致：`package.json` 的 `version`、`www/config.js` 的 `APP_VERSION`、`www/index.html` 的静态版本占位；发布标签 `vX.Y.Z` 也需一致，CI 会校验。
+- 页面受 CSP 限制（`www/index.html`）：脚本必须外链、事件用 `addEventListener` / DOM 属性绑定，不要写内联脚本、内联事件属性或 `eval`；新增外部请求域名前先更新 CSP 的 `connect-src`（并同步 `tests/test_v114.py`）。
 - 图标只可用 Font Awesome 4.7.0 中存在的类；新增或更换图标后运行 `npm run build:icons` 并提交生成的 `www/font-awesome.min.css` 与 `www/fonts/fontawesome-webfont.woff2`（CI 会运行 `npm run check:icons` 校验）。
 - 提交前至少保证 `node --check www/*.js` 无错误，并跑通 `tests/` 下的回归脚本。
 

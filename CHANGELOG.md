@@ -2,6 +2,26 @@
 
 本文件记录 Cookies vs Zombies 的主要版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.1.4] - 2027-01-02
+
+安全加固版本：为页面加上内容安全策略（CSP），把脚本、样式、字体、图标与网络请求收紧到最小必要范围。
+
+### Added
+
+- **CSP meta**（`<meta http-equiv="Content-Security-Policy">`，`www/index.html` head，位于所有资源引用之前）：
+  - `default-src 'self'`、`script-src 'self'`（无 `'unsafe-inline'` / `'unsafe-eval'`）、`style-src 'self' 'unsafe-inline'`（页面有内联 style 属性与 JS 设置样式）、`img-src 'self' data:`、`font-src 'self'`、`media-src 'self'`、`object-src 'none'`、`base-uri 'self'`、`form-action 'none'`；
+  - `connect-src 'self' https://api.github.com ipc://localhost http://ipc.localhost`：仅放行“检查更新”使用的 GitHub 公共 API，并为 Pake/Tauri 桌面壳的 IPC 预留地址。
+- 新增回归测试 `tests/test_v114.py`：校验 CSP 指令与页面无内联脚本 / 事件属性 / `eval`，并在浏览器中验证正常流程 0 违规、检查更新放行、外部 `fetch` 被拦截、动态内联脚本与内联 `onclick` 被拦截。
+
+### Changed
+
+- 桌面壳（Pake/Tauri）通过页面自身 CSP 运行：静态资源与页面的 `'self'` 同源，IPC 地址已在 `connect-src` 中显式列出；外链为普通跳转，不受 CSP 限制。
+- README 与版本规划补充 CSP 说明；版本号同步至 1.1.4。
+
+### Notes
+
+- Android WebView 真机尚未验证：Capacitor 的桥接与插件调用由原生侧注入，不走页面 `script-src`，但建议作者在真机上确认“检查更新”与“获取最新版本”（Capacitor Browser）仍可用。
+
 ## [1.1.3] - 2027-01-02
 
 工程优化版本：Font Awesome 从全量 108KB 裁剪为仅含实际使用图标的 8KB 子集，并修复了一个不存在的图标类。

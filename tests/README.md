@@ -40,5 +40,6 @@ for t in tests/test_*.py; do echo "== $t"; python3 "$t" || break; done
 | `test_v111.py` | 点击漂浮文字定位（桌面/移动/键盘/连续点击）、存档摘要/导出/复制/导入/重置、导入清洗与安全 |
 | `test_v112.py` | Tailwind 构建期 CSS 替代运行时（体积、无警告、主题色/任意值/动态类名生效）、ESLint 配置与 CI 校验 |
 | `test_v113.py` | Font Awesome 子集化（体积、仅 woff2、只含实际使用图标）、`fa-box-open` 修复、字体加载与桌面/移动端图标渲染 |
+| `test_v114.py` | CSP 指令与页面无内联脚本/事件属性/`eval`、正常流程 0 违规、检查更新放行 GitHub API、外部 `fetch` 与内联脚本/`onclick` 被拦截、桌面与移动端验证 |
 
 说明：`test_v110.py` 从 `package.json` 读取当前版本作为断言基准，发版升级版本号后无需修改测试。

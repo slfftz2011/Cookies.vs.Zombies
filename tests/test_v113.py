@@ -7,7 +7,7 @@ if not BASE.endswith("/"):
 URL = BASE + "index.html"
 REPO = os.environ.get("CVZ_REPO", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RESULTS = []
-VERSION = "1.1.3"
+VERSION = json.load(open(os.path.join(REPO, "package.json"), encoding="utf-8"))["version"]
 
 
 def check(name, cond, detail=""):
