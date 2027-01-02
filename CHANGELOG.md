@@ -2,6 +2,18 @@
 
 本文件记录 Cookies vs Zombies 的主要版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.1.5] - 2027-01-02
+
+修复版本：恢复按钮图标尺寸、存档编码化（不再明文），并加入音效/背景音乐。
+
+- **修复按钮图标变小**（v1.1.2 引入的回归）：`tailwind.build.css` 原排在 `font-awesome.min.css` 之前，Font Awesome 的 `.fa{font-size:inherit}` 以同优先级靠后覆盖了 Tailwind 工具类，导致主按钮大蛋糕图标（`text-[clamp(70px,28vw,160px)]`）从 160px 缩到 16px、背包空格子（`text-4xl`）缩到 16px。现调整为 Font Awesome → Tailwind 构建期 CSS → 站点样式的加载顺序，恢复 160px / 36px。
+- **存档不再明文**：新增 `www/savecodec.js`，存档 payload 编码为 `CVZ1.<base64>.<fnv1a校验和>`（XOR 混淆 + Base64 + FNV-1a 32 位校验），`localStorage`、原生 Preferences 与导出文本均不再以明文 JSON 出现；被随手篡改的编码存档在读档时被拒绝。**注意：这是防直接阅读/防随手改的混淆编码，不是密码学意义上的加密。**
+  - 兼容旧档：不带 `CVZ1.` 前缀的旧明文存档照常读取，下一次保存自动转为新格式。
+  - 导出文件名从 `.json` 改为 `.cvzsave`；导入同时接受新编码与旧明文格式。
+- **音效 / 背景音乐**：新增 `www/sfx.js`，全部用 Web Audio 合成（点击/购买/升级/失败/正面事件/负面事件 6 种音效 + 五声音阶琶音背景音乐），不引入任何外部音频文件（CSP 友好）。底栏新增「音效 / 音乐」开关，状态随存档持久化（`soundOn` / `musicOn`）；受浏览器自动播放策略限制，首次交互后音频才会真正出声。
+- Font Awesome 子集更新为 41 个图标（CSS 2,037 字节 + woff2 6,236 字节）。
+- 回归测试：新增 `tests/test_v115.py`（31 项），总断言增至 **495 项**（12 支脚本）；`test_v113.py` 子集断言改为按源码动态统计。
+
 ## [1.1.4] - 2027-01-02
 
 安全加固版本：为页面加上内容安全策略（CSP），把脚本、样式、字体、图标与网络请求收紧到最小必要范围。

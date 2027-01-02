@@ -27,13 +27,30 @@ let cookieClickHandled = false;
 cookieBtn.addEventListener('touchstart', function(e) {
     e.preventDefault();
     if (!cookieClickHandled) {
-        cookieClickHandled = true; gainCookies(gameState.clickValue + gameState.totalItemBonus, e);
+        cookieClickHandled = true; playSfx('click'); gainCookies(gameState.clickValue + gameState.totalItemBonus, e);
         setTimeout(() => { cookieClickHandled = false; }, 100);
     }
 });
 cookieBtn.addEventListener('click', function(e) {
-    if (!cookieClickHandled) gainCookies(gameState.clickValue + gameState.totalItemBonus, e);
+    if (!cookieClickHandled) { playSfx('click'); gainCookies(gameState.clickValue + gameState.totalItemBonus, e); }
 });
+
+// 音效 / 背景音乐开关（随存档持久化；音乐受浏览器自动播放策略限制，首次交互后才会真正出声）
+function updateAudioButtons() {
+    const sBtn = document.getElementById('soundToggleBtn');
+    const mBtn = document.getElementById('musicToggleBtn');
+    if (sBtn) {
+        const icon = sBtn.querySelector('i');
+        if (icon) icon.className = 'fa ' + (gameState.soundOn ? 'fa-volume-up' : 'fa-volume-off') + ' mr-1';
+        sBtn.classList.toggle('audio-off', !gameState.soundOn);
+    }
+    if (mBtn) {
+        const icon = mBtn.querySelector('i');
+        if (icon) icon.className = 'fa fa-music mr-1';
+        mBtn.classList.toggle('audio-off', !gameState.musicOn);
+    }
+}
+window.updateAudioButtons = updateAudioButtons;
 
 // 3. 移动端 FAB 逻辑
 const mqCoarse = window.matchMedia('(hover: none) and (pointer: coarse)');
@@ -152,7 +169,7 @@ function buildSavePayload() {
     // 锁定期间普通模式存档始终写入 eventEnabled:true，避免控制台篡改的状态被持久化
     enforceEventPolicy({ silent: true });
     gameState.savedAt = Date.now();
-    return JSON.stringify(gameState);
+    return encodeSavePayload(JSON.stringify(gameState));
 }
 function persistLocalSave(payload) {
     try { localStorage.setItem(SAVE_KEY, payload); return true; }
@@ -165,7 +182,9 @@ async function persistNativeSave(payload) {
 }
 function parseSave(raw) {
     if (typeof raw !== 'string' || !raw) return null;
-    try { const data = JSON.parse(raw); return data && typeof data === 'object' && !Array.isArray(data) ? data : null; }
+    const decoded = decodeSavePayload(raw);
+    if (typeof decoded !== 'string' || !decoded) return null;
+    try { const data = JSON.parse(decoded); return data && typeof data === 'object' && !Array.isArray(data) ? data : null; }
     catch (e) { return null; }
 }
 // 两份存档都有时取 savedAt 较新的一份；旧存档没有 savedAt 时按 0 处理，原生优先
@@ -253,4 +272,26 @@ window.addEventListener('load', async () => {
     startEventLoop();
     bindSaveLifecycle();
     setInterval(saveGame, 15000);
+
+    // 音效 / 背景音乐开关
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const musicToggleBtn = document.getElementById('musicToggleBtn');
+    if (soundToggleBtn) soundToggleBtn.addEventListener('click', () => {
+        setState('soundOn', !gameState.soundOn, 'system');
+        updateAudioButtons();
+        if (gameState.soundOn) { ensureAudioContext(); playSfx('click'); }
+    });
+    if (musicToggleBtn) musicToggleBtn.addEventListener('click', () => {
+        setState('musicOn', !gameState.musicOn, 'system');
+        updateAudioButtons();
+        setMusicOn(gameState.musicOn);
+    });
+    updateAudioButtons();
+    // 浏览器自动播放策略：首次交互后才创建/恢复 AudioContext；旧档音乐若开启则随后恢复
+    const resumeAudio = () => {
+        ensureAudioContext();
+        if (gameState.musicOn) setMusicOn(true);
+    };
+    document.addEventListener('pointerdown', resumeAudio, { once: true });
+    document.addEventListener('keydown', resumeAudio, { once: true });
 });

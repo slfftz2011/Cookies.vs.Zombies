@@ -100,7 +100,7 @@ async def main():
         # 存档写回后不应含过期项
         await pg.evaluate("saveGame()")
         await pg.wait_for_timeout(200)
-        raw = await pg.evaluate("JSON.parse(localStorage.getItem('cvz_save')).activeBuffs")
+        raw = await pg.evaluate("JSON.parse(decodeSavePayload(localStorage.getItem('cvz_save'))).activeBuffs")
         check("写档时已过滤过期项", [x["id"] for x in raw] == [10], f"{raw}")
         check("无 pageerror", not errs, str(errs[:2]))
         await ctx.close()

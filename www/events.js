@@ -139,6 +139,7 @@ function triggerRandomEvent(now){
     if(!ev) return null;
     if(isNegativeEvent(ev)) gameState.lastNegativeEventAt = t;
     ev.effect();
+    playSfx(isNegativeEvent(ev) ? 'eventBad' : 'eventGood');
     return ev;
 }
 function forceEventById(id){
@@ -146,6 +147,7 @@ function forceEventById(id){
         const ev = eventList[id];
         if(isNegativeEvent(ev)) gameState.lastNegativeEventAt = Date.now();
         ev.effect();
+        playSfx(isNegativeEvent(ev) ? 'eventBad' : 'eventGood');
         return ev;
     }
     addChatMessage("系统","无效事件ID",System);

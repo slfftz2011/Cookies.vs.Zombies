@@ -6,9 +6,9 @@
     <!-- 内容安全策略：脚本/样式/字体/图标只允许同源；仅“检查更新”放行 GitHub API；外链为普通跳转不受限 -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com ipc://localhost http://ipc.localhost; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
     <title>🍪曲奇挂机 · 灾变纪元</title>
-    <link href="./tailwind.build.css" rel="stylesheet">
     <script src="./config.js"></script>
     <link href="./font-awesome.min.css" rel="stylesheet">
+    <link href="./tailwind.build.css" rel="stylesheet">
     <link href="./sytle.css" rel="stylesheet">
 </head>
 <body class="bg-gradient-to-br from-amber-50 to-orange-100 font-game min-h-screen p-4 md:p-6 flex justify-center items-start">
@@ -18,7 +18,7 @@
             <header class="text-center mb-5">
                 <h1 class="text-[clamp(2rem,5vw,3rem)] font-bold text-cookie-darker text-shadow">🍪 曲奇挂机 · 灾变纪元</h1>
                 <p class="text-gray-600">点击曲奇，强化自身，应对随机事件！</p>
-                <button id="aboutButton" type="button" class="about-trigger"><i class="fa fa-info-circle mr-1"></i>关于 · <span id="aboutButtonVersion">v1.1.4</span></button>
+                <button id="aboutButton" type="button" class="about-trigger"><i class="fa fa-info-circle mr-1"></i>关于 · <span id="aboutButtonVersion">v1.1.5</span></button>
             </header>
 
             <div class="bg-white/80 backdrop-blur-sm rounded-xl p-5 shadow-lg w-full text-center mb-6">
@@ -50,7 +50,9 @@
                 <button id="reputationButton" class="bg-reputation hover:bg-reputation-dark text-white font-bold py-3 rounded-xl shadow-md reputation-glow btn-hover disabled:opacity-50"><i class="fa fa-star mr-2"></i>提升声望 <span id="reputationCostDisplay">(1000曲奇)</span></button>
             </div>
 
-            <div class="mt-4 mb-2">
+            <div class="mt-4 mb-2 flex justify-center gap-2 flex-wrap">
+                <button id="soundToggleBtn" type="button" class="about-trigger" title="音效开关"><i class="fa fa-volume-up mr-1"></i>音效</button>
+                <button id="musicToggleBtn" type="button" class="about-trigger" title="背景音乐开关"><i class="fa fa-music mr-1"></i>音乐</button>
                 <button id="saveManageButton" type="button" class="about-trigger"><i class="fa fa-floppy-o mr-1"></i>存档管理</button>
             </div>
         </div>
@@ -92,9 +94,9 @@
             <div class="about-card-body">
                 <div class="about-hero">
                     <div class="about-hero-title">🍪 曲奇挂机 · 灾变纪元</div>
-                    <div class="about-version">当前版本 <strong id="aboutVersion">v1.1.4</strong></div>
+                    <div class="about-version">当前版本 <strong id="aboutVersion">v1.1.5</strong></div>
                 </div>
-                <p class="about-desc">在烘焙世界收集曲奇、强化点击与声望，10 级解锁商店与背包。当前 v1.1.4 为可玩先行版，完整目标形态是肉鸽类挂机冲塔（后续会加入等待、反应力与瞄准玩法）。普通版不含任何作弊功能，随机事件固定开启。</p>
+                <p class="about-desc">在烘焙世界收集曲奇、强化点击与声望，10 级解锁商店与背包。当前 v1.1.5 为可玩先行版，完整目标形态是肉鸽类挂机冲塔（后续会加入等待、反应力与瞄准玩法）。普通版不含任何作弊功能，随机事件固定开启。</p>
                 <div class="about-update-box">
                     <div class="about-section-title">版本与更新</div>
                     <div class="about-actions">
@@ -152,13 +154,15 @@
      <script src="./utils.js"></script>
      <script src="./game.js"></script>
      <script src="./events.js"></script>
+    <script src="./sfx.js"></script>
      
      <!-- 指令模块（公开版默认关闭作弊，本地开发见 dev.example.js） -->
      <script src="./commands.js"></script>
      <!-- 关于页与更新检查 -->
      <script src="./about.js"></script>
      <!-- 存档管理 -->
-     <script src="./save.js"></script>
+     <script src="./savecodec.js"></script>
+    <script src="./save.js"></script>
      
      <!-- 启动 -->
      <script src="./main.js"></script>

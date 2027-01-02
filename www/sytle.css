@@ -170,6 +170,7 @@ body.is-mobile .shop-item { cursor: pointer; -webkit-tap-highlight-color: transp
 }
 .about-trigger:hover { background: #ffefd6; }
 .about-trigger:focus-visible { outline: 2px solid #b45309; outline-offset: 2px; }
+.about-trigger.audio-off { opacity: 0.55; }
 #aboutModal { z-index: 70; padding: 16px; }
 .about-card {
   width: 100%; max-width: 480px; max-height: 86vh; overflow-y: auto;

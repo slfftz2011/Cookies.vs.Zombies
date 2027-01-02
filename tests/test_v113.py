@@ -1,4 +1,4 @@
-import asyncio, json, os, subprocess, sys
+import asyncio, json, os, re, subprocess, sys
 from playwright.async_api import async_playwright
 
 BASE = os.environ.get("CVZ_BASE_URL", "http://127.0.0.1:8765/")
@@ -30,14 +30,19 @@ def repo_checks():
     check("子集 woff2 体积已从 77,160 字节大幅缩小（<15KB 且 >3KB）", 3000 < font_size < 15000, f"{font_size} bytes")
     check("图标资源合计小于 10KB（原先约 108KB）", css_size + font_size < 10 * 1024, f"{css_size + font_size} bytes")
 
+    # 动态统计源码中实际使用的图标数（与 build_fontawesome.py 同样的扫描口径）
+    used_icons = set()
+    for src in ["index.html"] + [x for x in os.listdir(www) if x.endswith(".js")]:
+        text = open(os.path.join(www, src), encoding="utf-8").read()
+        used_icons.update(x for x in re.findall(r"\bfa-[a-z0-9-]+", text) if x != "fa-fw")
     css = open(css_path, encoding="utf-8").read() if css_size else ""
     check("CSS 只保留 woff2 一种字体格式", ".woff2" in css and all(x not in css for x in (".eot", ".woff)", ".woff'", ".ttf", ".svg")), css[:120])
     check("CSS 含 FontAwesome @font-face 且带 font-display:block",
           "@font-face" in css and "font-family:'FontAwesome'" in css and "font-display:block" in css)
     check("CSS 保留 .fa 基础规则", ".fa{display:inline-block" in css and "font:normal normal normal 14px/1 FontAwesome" in css)
     rules = [x for x in css.split(".fa-") if x.startswith(tuple("abcdefghijklmnopqrstuvwxyz"))]
-    check("子集 CSS 仅含实际使用的 38 个图标规则", len(rules) == 38, len(rules))
-    check("子集 CSS 不再包含旧版 600+ 条图标规则", css.count(":before{content:") == 38, css.count(":before{content:"))
+    check("子集 CSS 仅含实际使用的图标规则", len(rules) == len(used_icons), f"{len(rules)} vs {len(used_icons)}")
+    check("子集 CSS 不再包含旧版 600+ 条图标规则", css.count(":before{content:") == len(used_icons), css.count(":before{content:"))
 
     check("vendor 全量源保留完整", os.path.exists(src_css) and os.path.exists(src_font)
           and os.path.getsize(src_css) == 30994 and os.path.getsize(src_font) == 77160)
@@ -95,8 +100,8 @@ async def desktop_tests(browser):
     check("只请求了 1 个 woff2 字体且 200", len(woff) == 1 and woff[0][1] == 200, font_responses)
     check("未请求 eot / woff / ttf / svg 等其他字体格式",
           not any(any(r[0].endswith(x) for x in (".eot", ".woff", ".ttf", ".svg")) for r in font_responses), font_responses)
-    check("font-awesome.min.css 200 且体积为子集大小", len(css) == 1 and css[0][1] == 200 and css[0][2] == "1929", css)
-    check("woff2 响应体积为子集大小", len(woff) == 1 and woff[0][2] == "5992", woff)
+    check("font-awesome.min.css 200 且体积为子集大小", len(css) == 1 and css[0][1] == 200 and css[0][2] == str(len(open(os.path.join(REPO, "www/font-awesome.min.css"), encoding="utf-8").read().encode("utf-8"))), css)
+    check("woff2 响应体积为子集大小", len(woff) == 1 and woff[0][2] == str(os.path.getsize(os.path.join(REPO, "www/fonts/fontawesome-webfont.woff2"))), woff)
 
     info = await pg.evaluate("""async () => {
         await document.fonts.ready;

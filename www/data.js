@@ -12,6 +12,7 @@ function createDefaultState() {
         inventory: [], totalItemBonus: 0,
         activeBuffs: [],
         eventEnabled: true, lastNegativeEventAt: 0,
+        soundOn: true, musicOn: false,
         savedAt: 0, cheatFlag: false
     };
 }

@@ -9,15 +9,15 @@ REPO = os.environ.get("CVZ_REPO", os.path.dirname(os.path.dirname(os.path.abspat
 RESULTS = []
 VERSION = json.load(open(os.path.join(REPO, "package.json"), encoding="utf-8"))["version"]
 RELEASE = {
-    "tag_name": "v1.1.5",
-    "html_url": "https://github.com/slfftz2011/Cookies.vs.Zombies/releases/tag/v1.1.5",
+    "tag_name": "v1.1.6",
+    "html_url": "https://github.com/slfftz2011/Cookies.vs.Zombies/releases/tag/v1.1.6",
     "body": "测试用新版本",
     "published_at": "2027-01-02T05:00:00Z",
     "assets": [
-        {"name": "Cookies.vs.Zombies.1.1.5.apk", "size": 3100000,
-         "browser_download_url": "https://github.com/slfftz2011/Cookies.vs.Zombies/releases/download/v1.1.5/Cookies.vs.Zombies.1.1.5.apk"},
-        {"name": "Cookies.vs.Zombies.1.1.5.Windows.msi", "size": 3790000,
-         "browser_download_url": "https://github.com/slfftz2011/Cookies.vs.Zombies/releases/download/v1.1.5/Cookies.vs.Zombies.1.1.5.Windows.msi"},
+        {"name": "Cookies.vs.Zombies.1.1.6.apk", "size": 3100000,
+         "browser_download_url": "https://github.com/slfftz2011/Cookies.vs.Zombies/releases/download/v1.1.6/Cookies.vs.Zombies.1.1.6.apk"},
+        {"name": "Cookies.vs.Zombies.1.1.6.Windows.msi", "size": 3790000,
+         "browser_download_url": "https://github.com/slfftz2011/Cookies.vs.Zombies/releases/download/v1.1.6/Cookies.vs.Zombies.1.1.6.Windows.msi"},
     ],
 }
 
@@ -99,7 +99,7 @@ def repo_checks():
     pkg = json.load(open(os.path.join(REPO, "package.json"), encoding="utf-8"))
     cfg = open(os.path.join(www, "config.js"), encoding="utf-8").read()
     about_js = open(os.path.join(www, "about.js"), encoding="utf-8").read()
-    check("版本号三处一致为 1.1.4",
+    check("版本号三处一致",
           pkg.get("version") == VERSION and f"APP_VERSION = '{VERSION}'" in cfg
           and f"v{VERSION}" in idx and f"'{VERSION}'" in about_js)
     changelog = open(os.path.join(REPO, "CHANGELOG.md"), encoding="utf-8").read()
@@ -161,7 +161,7 @@ async def desktop_tests(browser):
         csp: window.__csp.slice()
     })""")
     check("connect-src 放行 GitHub API：检查更新拿到 mock 的新版本",
-          "v1.1.5" in about["result"] and "发现新版本" in about["result"] and len(hits) >= 1, about["result"][:80])
+          "v1.1.6" in about["result"] and "发现新版本" in about["result"] and len(hits) >= 1, about["result"][:80])
     check("检查更新渲染出 APK 与 Windows 资产链接", about["assets"] == 2, about["assets"])
     check("检查更新过程 0 CSP 违规", len(about["csp"]) == 0, about["csp"][:2])
     await pg.keyboard.press("Escape")
@@ -250,7 +250,7 @@ async def mobile_tests(browser):
     }""")
     check("移动端加载与检查更新 0 CSP 违规", len(m["csp"]) == 0, m["csp"][:2])
     check("移动端无横向溢出且字体、图标正常", m["overflow"] <= 0 and m["fonts"] == "loaded" and m["vis"] >= 6, m)
-    check("移动端检查更新同样放行 GitHub API", "v1.1.5" in m["result"], m["result"][:60])
+    check("移动端检查更新同样放行 GitHub API", "v1.1.6" in m["result"], m["result"][:60])
     check("移动端无 pageerror / console error / warning / 失败请求",
           len(errs) == 0 and len(warns) == 0 and len(failed) == 0 and len(hits) >= 1, (errs + warns + failed)[:3])
     await ctx.close()

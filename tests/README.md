@@ -1,6 +1,6 @@
 # 回归测试
 
-这些脚本使用 Playwright（Chromium）对本地静态服务上的游戏做端到端回归，覆盖存档、事件、飘字、关于页/检查更新、作弊隔离、构建期 CSS / 图标子集与仓库配置检查。
+这些脚本使用 Playwright（Chromium）对本地静态服务上的游戏做端到端回归，覆盖存档、事件、飘字、关于页/检查更新、作弊隔离、构建期 CSS / 图标子集、CSP、存档编码与音效开关。
 
 ## 准备
 
@@ -41,5 +41,6 @@ for t in tests/test_*.py; do echo "== $t"; python3 "$t" || break; done
 | `test_v112.py` | Tailwind 构建期 CSS 替代运行时（体积、无警告、主题色/任意值/动态类名生效）、ESLint 配置与 CI 校验 |
 | `test_v113.py` | Font Awesome 子集化（体积、仅 woff2、只含实际使用图标）、`fa-box-open` 修复、字体加载与桌面/移动端图标渲染 |
 | `test_v114.py` | CSP 指令与页面无内联脚本/事件属性/`eval`、正常流程 0 违规、检查更新放行 GitHub API、外部 `fetch` 与内联脚本/`onclick` 被拦截、桌面与移动端验证 |
+| `test_v115.py` | CSS 加载顺序修复（图标字号恢复）、存档 CVZ1 编码落盘 / 篡改拒绝 / 旧明文兼容 / 导出导入、音效与音乐开关持久化 |
 
 说明：`test_v110.py` 从 `package.json` 读取当前版本作为断言基准，发版升级版本号后无需修改测试。

@@ -58,6 +58,9 @@ function sanitizeSaveData(input) {
     base.inventoryUnlocked = input.inventoryUnlocked === true;
     // 事件开关：是否锁定开启由事件策略层（enforceEventPolicy）决定，这里只保留原值
     if (typeof input.eventEnabled === 'boolean') base.eventEnabled = input.eventEnabled;
+    // 音效/音乐开关：普通偏好字段，非敏感
+    if (typeof input.soundOn === 'boolean') base.soundOn = input.soundOn;
+    if (typeof input.musicOn === 'boolean') base.musicOn = input.musicOn;
     // 作弊标记永不从存档恢复
     base.cheatFlag = false;
 
@@ -164,7 +167,7 @@ function downloadSaveFile() {
     const d = new Date();
     const pad = function (n) { return String(n).padStart(2, '0'); };
     const stamp = '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
-    const fileName = 'cookies-vs-zombies-save-' + stamp + '.json';
+    const fileName = 'cookies-vs-zombies-save-' + stamp + '.cvzsave';
     const a = document.createElement('a');
     a.href = url;
     a.download = fileName;
@@ -205,7 +208,7 @@ function importSaveText(text) {
     if (typeof text !== 'string' || !text.trim()) return { ok: false, error: '存档内容为空' };
     if (text.length > 512 * 1024) return { ok: false, error: '存档内容过大（超过 512KB）' };
     const parsed = parseSave(text);
-    if (!parsed) return { ok: false, error: '文件不是有效的存档 JSON' };
+    if (!parsed) return { ok: false, error: '文件不是有效的存档（支持新版编码格式与旧版明文格式）' };
     const recognized = ['cookies', 'clickValue', 'autoValue', 'upgradeLevel', 'reputationLevel', 'inventory', 'activeBuffs', 'savedAt'];
     if (!recognized.some(function (key) { return Object.prototype.hasOwnProperty.call(parsed, key); })) {
         return { ok: false, error: '文件里没有找到游戏存档字段' };

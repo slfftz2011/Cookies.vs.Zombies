@@ -81,9 +81,9 @@ function buyItem(item){
             gameState.shopRowsUnlocked++; 
             showToast(`✨ 解锁第${gameState.shopRowsUnlocked}排新商品！`);
         }
-        renderShop(); updateInventoryDisplay(); updateUI(); showToast(`购买 ${item.name}`);
+        renderShop(); updateInventoryDisplay(); updateUI(); showToast(`购买 ${item.name}`); playSfx('buy');
         addChatMessage("🍪系统", `购买了【${item.name}】, 点击收益+${item.bonus}`, System);
-    } else showToast("曲奇不够啦!",true);
+    } else { showToast("曲奇不够啦!",true); playSfx('error'); }
 }
 
 function decomposeItem(itemId){ 
@@ -96,7 +96,7 @@ function decomposeItem(itemId){
     gameState.inventory[idx].count--; 
     if(gameState.inventory[idx].count<=0) gameState.inventory.splice(idx,1); 
     calculateTotalBonus(); updateInventoryDisplay(); updateUI(); 
-    showToast(`分解返还 ${formatNumber(priceBack)} 曲奇`); 
+    playSfx('buy'); showToast(`分解返还 ${formatNumber(priceBack)} 曲奇`); 
     addChatMessage("♻️ 回收", `分解了 ${itemData.name} 获得 ${formatNumber(priceBack)}曲奇`, System); 
 }
 
@@ -117,7 +117,7 @@ function upgradeClick(){
         modifyState('upgradeLevel', 1, 'upgrade');
         modifyState('clickValue', gameState.upgradeValueIncrease, 'upgrade');
         
-        checkUnlockSlotByLevel(); updateUI(); 
+        checkUnlockSlotByLevel(); updateUI(); playSfx('levelup'); 
         addChatMessage("⚡升级","点击等级提升！",Level); 
         cookieBtn.classList.add('level-up-animation'); setTimeout(()=>cookieBtn.classList.remove('level-up-animation'),300); 
     } 
@@ -131,6 +131,6 @@ function upgradeReputation(){
         modifyState('reputationLevel', 1, 'upgrade');
         modifyState('autoValue', gameState.reputationAutoGainIncrease, 'upgrade');
         
-        updateUI(); addChatMessage("🌟 声望", `声望提升至 ${gameState.reputationLevel}`, Level); 
+        updateUI(); playSfx('levelup'); addChatMessage("🌟 声望", `声望提升至 ${gameState.reputationLevel}`, Level); 
     } 
 }

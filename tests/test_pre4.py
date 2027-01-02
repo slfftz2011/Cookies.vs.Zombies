@@ -128,7 +128,7 @@ async def desktop_tests(b):
 
     # 普通模式保存时 eventEnabled 一定是 true
     await pg.evaluate("saveGameSync()")
-    saved = await pg.evaluate("JSON.parse(localStorage.getItem('cvz_save')).eventEnabled")
+    saved = await pg.evaluate("JSON.parse(decodeSavePayload(localStorage.getItem('cvz_save'))).eventEnabled")
     check("普通模式存档中 eventEnabled 保持为 true", saved is True, saved)
 
     # 5. 旧存档（eventEnabled:false）读档恢复开启并提示
@@ -200,7 +200,7 @@ async def desktop_dev_tests(b):
     await send(pg, "/event stop")
     await pg.evaluate("saveGameSync()")
     payload = await pg.evaluate("localStorage.getItem('cvz_save')")
-    check("调试模式下关闭事件的存档可写出 eventEnabled:false", await pg.evaluate("JSON.parse(localStorage.getItem('cvz_save')).eventEnabled") is False)
+    check("调试模式下关闭事件的存档可写出 eventEnabled:false", await pg.evaluate("JSON.parse(decodeSavePayload(localStorage.getItem('cvz_save'))).eventEnabled") is False)
     check("调试模式无 pageerror", len(page_errors) == 0, page_errors[:2])
     await ctx.close()
 

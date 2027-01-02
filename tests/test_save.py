@@ -82,7 +82,7 @@ async def web_tests(b):
     res = await pg.evaluate("""() => {
         window.dispatchEvent(new Event('pagehide'));
         const raw = localStorage.getItem('cvz_save');
-        const d = JSON.parse(raw);
+        const d = JSON.parse(decodeSavePayload(raw));
         return { cookies: d.cookies, savedAt: d.savedAt, now: Date.now() };
     }""")
     check("pagehide 时同步写入最新进度", res["cookies"] == after_click, f"{after_click} -> {res['cookies']}")
@@ -100,7 +100,7 @@ async def web_tests(b):
     r2 = await pg.evaluate("""() => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
         document.dispatchEvent(new Event('visibilitychange'));
-        return { saved: JSON.parse(localStorage.getItem('cvz_save')).cookies, mem: gameState.cookies };
+        return { saved: JSON.parse(decodeSavePayload(localStorage.getItem('cvz_save'))).cookies, mem: gameState.cookies };
     }""")
     check("切后台（visibilitychange hidden）立即保存", r2["saved"] == c2 == r2["mem"], r2)
 
@@ -110,7 +110,7 @@ async def web_tests(b):
     c3 = await pg.evaluate("gameState.cookies")
     r3 = await pg.evaluate("""() => {
         window.dispatchEvent(new Event('beforeunload'));
-        return JSON.parse(localStorage.getItem('cvz_save')).cookies;
+        return JSON.parse(decodeSavePayload(localStorage.getItem('cvz_save'))).cookies;
     }""")
     check("beforeunload 同步保存", r3 == c3, f"{c3} -> {r3}")
 
@@ -118,7 +118,7 @@ async def web_tests(b):
     c4 = await pg.evaluate("gameState.cookies")
     await pg.evaluate("saveGame()")
     await pg.wait_for_timeout(100)
-    check("saveGame() 定时保存正常", await pg.evaluate("JSON.parse(localStorage.getItem('cvz_save')).cookies") == c4)
+    check("saveGame() 定时保存正常", await pg.evaluate("JSON.parse(decodeSavePayload(localStorage.getItem('cvz_save'))).cookies") == c4)
 
     # 坏存档不崩、不覆盖默认状态（从无监听器的页面写入，避免 pagehide 覆盖）
     await pg.goto(CSS, wait_until="load")
@@ -157,10 +157,10 @@ async def native_tests(b):
     await pg.wait_for_timeout(80)
     c1 = await pg.evaluate("gameState.cookies")
     await pg.evaluate("window.__native.listeners['pause'][0]()")
-    local_now = await pg.evaluate("JSON.parse(localStorage.getItem('cvz_save')).cookies")
+    local_now = await pg.evaluate("JSON.parse(decodeSavePayload(localStorage.getItem('cvz_save'))).cookies")
     await pg.wait_for_timeout(120)
     calls = await pg.evaluate("window.__native.setCalls")
-    native_val = await pg.evaluate("JSON.parse(window.__native.prefs['cvz_save']).cookies")
+    native_val = await pg.evaluate("JSON.parse(decodeSavePayload(window.__native.prefs['cvz_save'])).cookies")
     check("pause 时 localStorage 同步写入", local_now == c1, f"{c1} -> {local_now}")
     check("pause 时原生 Preferences 异步写入", calls >= 1 and native_val == c1, f"calls={calls} native={native_val}")
 
@@ -170,7 +170,7 @@ async def native_tests(b):
     c2 = await pg.evaluate("gameState.cookies")
     await pg.evaluate("window.__native.listeners['appStateChange'][0]({isActive:false})")
     await pg.wait_for_timeout(120)
-    check("appStateChange(false) 触发保存", await pg.evaluate("JSON.parse(window.__native.prefs['cvz_save']).cookies") == c2, c2)
+    check("appStateChange(false) 触发保存", await pg.evaluate("JSON.parse(decodeSavePayload(window.__native.prefs['cvz_save'])).cookies") == c2, c2)
 
     # 仅原生有旧存档（无 savedAt、无本地副本）时能读出来
     await pg.goto(CSS, wait_until="load")

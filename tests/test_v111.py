@@ -10,6 +10,25 @@ REPO = os.environ.get("CVZ_REPO", os.path.dirname(os.path.dirname(os.path.abspat
 RESULTS = []
 
 
+def decode_save_text(text):
+    """Python 侧复现 savecodec.js：CVZ1.<base64>.<fnv1a> → 明文 JSON；旧档明文直接返回。"""
+    if not text.startswith("CVZ1."):
+        return text
+    import base64
+    rest = text[len("CVZ1."):]
+    b64, _sum = rest.rsplit(".", 1)
+    raw = bytearray(base64.b64decode(b64))
+    secret = b"CookieVsZombies-save-v1"
+    for i in range(len(raw)):
+        raw[i] ^= secret[i % len(secret)]
+    h = 0x811C9DC5
+    for b in raw:
+        h ^= b
+        h = (h * 0x01000193) & 0xFFFFFFFF
+    assert format(h, "08x") == _sum, "校验和不匹配"
+    return raw.decode("utf-8")
+
+
 def check(name, cond, detail=""):
     RESULTS.append((name, bool(cond), detail))
     print(("PASS  " if cond else "FAIL  ") + name + (" | " + str(detail) if detail else ""), flush=True)
@@ -229,7 +248,7 @@ async def desktop_save_tests(b):
 
     # 导出文本
     text = await pg.evaluate("exportSaveText()")
-    parsed = json.loads(text)
+    parsed = json.loads(decode_save_text(text))
     check("导出文本为合法 JSON 且包含当前进度",
           parsed["cookies"] == 123456 and parsed["upgradeLevel"] == 15 and parsed["inventory"][0]["id"] == 1
           and isinstance(parsed.get("savedAt"), int) and parsed["savedAt"] > 0, list(parsed.items())[:6])
@@ -241,8 +260,8 @@ async def desktop_save_tests(b):
     fname = dl.suggested_filename
     path = await dl.path()
     with open(path, encoding="utf-8") as fh:
-        downloaded = json.loads(fh.read())
-    check("下载存档文件名规范", re.match(r"^cookies-vs-zombies-save-\d{8}-\d{6}\.json$", fname) is not None, fname)
+        downloaded = json.loads(decode_save_text(fh.read()))
+    check("下载存档文件名规范", re.match(r"^cookies-vs-zombies-save-\d{8}-\d{6}\.cvzsave$", fname) is not None, fname)
     check("下载文件内容与当前进度一致", downloaded["cookies"] == 123456 and downloaded["upgradeLevel"] == 15)
     res = await pg.evaluate("document.getElementById('saveResult').textContent")
     check("导出后给出成功反馈", "已导出存档文件" in res and fname in res, res)
@@ -253,7 +272,7 @@ async def desktop_save_tests(b):
     clip = await pg.evaluate("navigator.clipboard.readText()")
     clip_ok = False
     try:
-        clip_ok = json.loads(clip)["cookies"] == 123456
+        clip_ok = json.loads(decode_save_text(clip))["cookies"] == 123456
     except Exception:
         clip_ok = False
     res = await pg.evaluate("document.getElementById('saveResult').textContent")
@@ -279,7 +298,7 @@ async def desktop_save_tests(b):
         bonus: gameState.totalItemBonus, inv: gameState.inventory, buffs: gameState.activeBuffs.map(b => b.id),
         buffCount: gameState.activeBuffs.length, dev: isDevMode(), eventEnabled: gameState.eventEnabled,
         enabled: isEventEnabled(), cheatFlag: gameState.cheatFlag, shopUnlocked: gameState.shopUnlocked,
-        stored: JSON.parse(localStorage.getItem('cvz_save') || '{}'), result: document.getElementById('saveResult').textContent
+        stored: JSON.parse(decodeSavePayload(localStorage.getItem('cvz_save')) || '{}'), result: document.getElementById('saveResult').textContent
     })""")
     check("导入合法存档：核心数值恢复，总加成按背包重算", st["cookies"] == 999888 and st["clickValue"] == 42 and st["upgradeLevel"] == 22 and st["bonus"] == 25, st)
     check("导入存档：背包过滤不存在商品并修正超上限数量",
@@ -295,9 +314,9 @@ async def desktop_save_tests(b):
 
     # 导入非法内容
     bad_cases = [
-        ("not-json", b"hello world", "不是有效的存档 JSON"),
+        ("not-json", b"hello world", "不是有效的存档"),
         ("empty-json", b"{}", "没有找到游戏存档字段"),
-        ("array-json", b"[1,2,3]", "不是有效的存档 JSON"),
+        ("array-json", b"[1,2,3]", "不是有效的存档"),
         ("bad-types", json.dumps({"cookies": "abc", "upgradeLevel": -5, "reputationLevel": 999, "inventory": "x",
                                   "activeBuffs": {"a": 1}, "savedAt": "not"}).encode(), None),
     ]
@@ -320,7 +339,7 @@ async def desktop_save_tests(b):
     await pg.set_input_files("#importSaveInput", {"name": "bad.json", "mimeType": "application/json", "buffer": b"{{{"})
     await pg.wait_for_timeout(300)
     after_reject = await pg.evaluate("({c: gameState.cookies, r: document.getElementById('saveResult').textContent})")
-    check("被拒绝的非法文件不改变当前存档", after_reject["c"] == 999888 and "不是有效的存档 JSON" in after_reject["r"], after_reject)
+    check("被拒绝的非法文件不改变当前存档", after_reject["c"] == 999888 and "不是有效的存档" in after_reject["r"], after_reject)
 
     # 超大文件（>512KB）拒绝：用伪文件测试文件大小校验路径（直接调用文本导入超长）
     huge = await pg.evaluate("importSaveText('x'.repeat(600 * 1024))")
@@ -348,7 +367,7 @@ async def desktop_save_tests(b):
         inv: gameState.inventory, buffs: gameState.activeBuffs, slots: gameState.inventorySlots,
         shopUnlocked: gameState.shopUnlocked, dev: isDevMode(),
         text: b.textContent, result: document.getElementById('saveResult').textContent,
-        stored: JSON.parse(localStorage.getItem('cvz_save') || '{}'), summary: document.getElementById('saveSummary').textContent,
+        stored: JSON.parse(decodeSavePayload(localStorage.getItem('cvz_save')) || '{}'), summary: document.getElementById('saveSummary').textContent,
         featureDisplay: document.getElementById('featureButtons').style.display}; }""")
     check("重置第二次点击完成清档并回到初始状态",
           r2["cookies"] == 500 and r2["clickValue"] == 5 and r2["lv"] == 0 and r2["rep"] == 0 and r2["inv"] == [] and r2["buffs"] == []
