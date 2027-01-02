@@ -2,6 +2,28 @@
 
 本文件记录 Cookies vs Zombies 的主要版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.1.3] - 2027-01-02
+
+工程优化版本：Font Awesome 从全量 108KB 裁剪为仅含实际使用图标的 8KB 子集，并修复了一个不存在的图标类。
+
+### Changed
+
+- **Font Awesome 子集化**：新增 `scripts/build_fontawesome.py`，扫描 `www/index.html` 与 `www/*.js` 中实际使用的 `fa-*` 图标，从 `vendor/font-awesome/4.7.0/` 的全量源裁出子集：
+  - `www/font-awesome.min.css`：30,994 → 1,929 字节，只含 `.fa` 基础样式与 38 个图标规则；
+  - `www/fonts/fontawesome-webfont.woff2`：77,160 → 5,992 字节，只保留对应字形；
+  - `@font-face` 只保留 woff2 一种格式（移除页面并不存在的 eot / woff / ttf / svg 引用），并加上 `font-display:block`。
+  - 两项合计约 108KB → 7.9KB（减少约 100KB）。
+- `vendor/font-awesome/4.7.0/` 保留全量原始文件作为构建源（不参与 APK / 桌面端 / Pages 打包）。
+- `package.json` 新增 `build:icons`、`check:icons` 脚本；`checks.yml` 增加图标子集校验步骤，路径过滤补充 `scripts/**` 与 `vendor/**`。
+
+### Fixed
+
+- 背包空闲格子图标从 `fa-box-open` 改为 `fa-square-o`：`fa-box-open` 属于 Font Awesome 5，4.7 中不存在，之前该位置实际渲染为空白。
+
+### Added
+
+- 新增回归测试 `tests/test_v113.py`：校验子集体积与引用、不存在的类已清理，以及桌面/移动端字体加载与图标渲染。
+
 ## [1.1.2] - 2027-01-02
 
 工程优化版本：把 407KB 的 Tailwind 浏览器运行时换成构建期生成的 CSS，并补上 ESLint 与 CI 校验。

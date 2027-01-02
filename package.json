@@ -1,9 +1,11 @@
 {
     "name": "cvz-capacitor",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "private": true,
     "scripts": {
         "build": "npm run build:css",
+        "build:icons": "python3 scripts/build_fontawesome.py",
+        "check:icons": "python3 scripts/build_fontawesome.py --check",
         "build:css": "tailwindcss -c tailwind.config.js -i ./www/tailwind.input.css -o ./www/tailwind.build.css --minify",
         "watch:css": "tailwindcss -c tailwind.config.js -i ./www/tailwind.input.css -o ./www/tailwind.build.css --watch",
         "lint": "eslint www",

@@ -1,7 +1,7 @@
 // [模块 8] 关于页、版本信息与更新检查
 // 当前版本号来自 config.js 的 APP_VERSION（发布时需与 package.json、tag 保持一致）。
 (function () {
-    const CURRENT_VERSION = (typeof APP_VERSION !== 'undefined') ? APP_VERSION : '1.1.2';
+    const CURRENT_VERSION = (typeof APP_VERSION !== 'undefined') ? APP_VERSION : '1.1.3';
     const REPO = (typeof APP_REPO !== 'undefined') ? APP_REPO : 'slfftz2011/Cookies.vs.Zombies';
     const REPO_URL = (typeof APP_REPO_URL !== 'undefined') ? APP_REPO_URL : `https://github.com/${REPO}`;
     const ISSUES_URL = (typeof APP_ISSUES_URL !== 'undefined') ? APP_ISSUES_URL : `${REPO_URL}/issues`;

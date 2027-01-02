@@ -1,12 +1,12 @@
 # Cookies vs Zombies · 曲奇挂机 · 灾变纪元
 
-以烘焙世界为背景的点击挂机游戏。**当前版本 v1.1.2（可玩先行版）**，完整目标形态是**肉鸽类挂机冲塔**：主角击败僵尸，曲奇（Cookies）是世界观货币，冲塔过程中获取原材料烘焙蛋糕。
+以烘焙世界为背景的点击挂机游戏。**当前版本 v1.1.3（可玩先行版）**，完整目标形态是**肉鸽类挂机冲塔**：主角击败僵尸，曲奇（Cookies）是世界观货币，冲塔过程中获取原材料烘焙蛋糕。
 
 - 在线游玩：<https://slfftz2011.github.io/Cookies.vs.Zombies/>
 - 下载发布：<https://github.com/slfftz2011/Cookies.vs.Zombies/releases>
 - 问题反馈：<https://github.com/slfftz2011/Cookies.vs.Zombies/issues>
 
-> 目标形态包含**点击 / 等待 / 反应力 / 瞄准**四类操作。当前 v1.1.2 只实现了“点击”；“等待”目前只是自动收益，尚未构成主动玩法；反应力、瞄准与冲塔局内循环属于后续版本，见文末规划。
+> 目标形态包含**点击 / 等待 / 反应力 / 瞄准**四类操作。当前 v1.1.3 只实现了“点击”；“等待”目前只是自动收益，尚未构成主动玩法；反应力、瞄准与冲塔局内循环属于后续版本，见文末规划。
 
 ## 当前可玩内容
 
@@ -52,7 +52,7 @@
 2. 用曲奇点击“升级点击”提高单次收益，“提升声望”提高每秒自动收益；
 3. 达到 10 级后解锁商店与背包：商店每排最后一件道具会解锁下一排；背包里可分解不想要的道具；
 4. 留意聊天区的随机事件播报；
-5. 点击页面顶部“关于 · v1.1.2”可查看版本、检查更新或前往发布页下载最新版；
+5. 点击页面顶部“关于 · v1.1.3”可查看版本、检查更新或前往发布页下载最新版；
 6. 点击页面底部“存档管理”可导出备份、导入存档或重置进度。
 
 ## 本地运行
@@ -70,6 +70,13 @@ python3 -m http.server 8765 --directory www
 npm install          # 安装 tailwindcss 与 eslint（仅开发需要）
 npm run build:css    # 生成 www/tailwind.build.css（压缩）
 npm run watch:css    # 开发时监听改动自动重建
+```
+
+页面图标同样在构建期裁剪：`scripts/build_fontawesome.py` 会扫描 `www/index.html` 与 `www/*.js` 中用到的 `fa-*` 图标，从 `vendor/font-awesome/4.7.0/` 的全量源生成只含这些字形的 `www/font-awesome.min.css` 与 `www/fonts/fontawesome-webfont.woff2`（约 108KB → 8KB）。**新增或更换图标后需要重新生成并提交产物**，否则 CI 会失败：
+
+```bash
+npm run build:icons  # 需要 python3 与 pip install fonttools brotli
+npm run check:icons  # 只校验产物是否与源码同步，不改文件
 ```
 
 ## 项目结构
@@ -90,11 +97,13 @@ npm run watch:css    # 开发时监听改动自动重建
 │  ├─ sytle.css             # 自定义样式（文件名沿用历史拼写）
 │  ├─ tailwind.input.css    # Tailwind 输入（@tailwind 指令）
 │  ├─ tailwind.build.css    # 构建期生成的样式（已提交，勿手改）
-│  ├─ font-awesome.min.css / fonts/
+│  ├─ font-awesome.min.css / fonts/   # 构建期生成的 Font Awesome 子集（勿手改）
 │  └─ dev.example.js        # 本地作弊开启示例（不会被页面默认加载）
 ├─ capacitor.config.json    # Capacitor 配置（appId: com.slfftz.cvz）
 ├─ tailwind.config.js       # Tailwind 扫描范围与主题（颜色 / 字体）
 ├─ eslint.config.js         # ESLint 扁平配置（`npm run lint`）
+├─ scripts/                 # 构建脚本（build_fontawesome.py：图标子集扫描与生成）
+├─ vendor/font-awesome/     # Font Awesome 4.7.0 全量源（构建用，不参与打包）
 ├─ package.json             # 版本号、npm 脚本与依赖（Tailwind / ESLint / Capacitor）
 ├─ tests/                   # Playwright 回归脚本（见 tests/README.md）
 ├─ .github/workflows/       # APK / 桌面 / Win7 / Pages 流水线 + checks 校验
@@ -180,11 +189,12 @@ for t in tests/test_*.py; do python3 "$t" || break; done
 npm run lint                       # ESLint 检查 www/*.js（全局脚本结构，关闭 no-undef / no-unused-vars）
 npm run build:css                  # 重新生成构建期 CSS
 git diff --exit-code www/tailwind.build.css   # CI 会校验提交的 CSS 与源码一致
+npm run check:icons                # 校验图标子集与源码一致（CI 同样会运行）
 ```
 
 ## 版本规划
 
-- **v1.1.x**：可玩先行版（当前 v1.1.2）——修复稳定性、安全与发布一致性问题，补齐文档、关于页、检查更新、存档管理，并把 Tailwind 运行时改为构建期 CSS、补上 ESLint；
+- **v1.1.x**：可玩先行版（当前 v1.1.3）——修复稳定性、安全与发布一致性问题，补齐文档、关于页、检查更新、存档管理，并把 Tailwind 运行时改为构建期 CSS、补上 ESLint、把 Font Awesome 裁剪为图标子集；
 - **v1.2.x**：肉鸽冲塔玩法基座——存档 schema 与迁移、数值公式配置化、仓库 / 行囊分离、事件数据化；
 - **v1.3.x**：一局冲塔——楼层、失败掉层（普通 -1、Boss -5）与丢失物品、等待 / 反应力 / 瞄准玩法；
 - **后续**：局外成长、烘焙蛋糕产出循环与更多内容。

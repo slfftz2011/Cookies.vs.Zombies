@@ -10,6 +10,8 @@ on:
       - 'package-lock.json'
       - 'tailwind.config.js'
       - 'eslint.config.js'
+      - 'scripts/**'
+      - 'vendor/**'
       - '.github/workflows/checks.yml'
   pull_request:
     paths:
@@ -19,6 +21,8 @@ on:
       - 'package-lock.json'
       - 'tailwind.config.js'
       - 'eslint.config.js'
+      - 'scripts/**'
+      - 'vendor/**'
       - '.github/workflows/checks.yml'
   workflow_dispatch:
 
@@ -53,3 +57,6 @@ jobs:
             exit 1
           fi
           echo "www/tailwind.build.css 与源码一致"
+
+      - name: Verify Font Awesome subset
+        run: python3 scripts/build_fontawesome.py --check

@@ -36,9 +36,11 @@ CVZ_BASE_URL=http://127.0.0.1:8765/ CVZ_REPO=/path/to/repo python3 tests/test_v1
 | `www/about.js` | 关于页、版本比较、检查更新 |
 | `www/save.js` | 存档清洗、导入/导出、重置 |
 | `www/main.js` | 启动、存档读写、生命周期绑定 |
-| `www/config.js` | 应用元信息与 Tailwind 主题 |
+| `www/config.js` | 应用元信息（版本号、仓库地址等） |
 | `www/dev.example.js` | 本地开启作弊的示例，不会被公开构建加载 |
 | `tests/` | Playwright 回归脚本 |
+| `scripts/` | 构建脚本（`build_fontawesome.py` 图标子集扫描与生成） |
+| `vendor/font-awesome/` | Font Awesome 4.7.0 全量源，仅用于生成子集，不参与打包 |
 | `.github/workflows/` | APK / Windows / Windows 7 / Pages 流水线 |
 
 约定：
@@ -48,6 +50,7 @@ CVZ_BASE_URL=http://127.0.0.1:8765/ CVZ_REPO=/path/to/repo python3 tests/test_v1
 - 渲染外部/用户文本一律使用 `textContent`，不要拼 `innerHTML`；远端链接只允许指向本仓库 GitHub 地址。
 - 普通玩家不应获得作弊入口；新增作弊能力必须位于 `commands.js` 的 `isDev` 隔离内，并补充对应测试。
 - 版本号三处保持一致：`package.json` 的 `version`、`www/config.js` 的 `APP_VERSION`、`www/index.html` 的静态版本占位；发布标签 `vX.Y.Z` 也需一致，CI 会校验。
+- 图标只可用 Font Awesome 4.7.0 中存在的类；新增或更换图标后运行 `npm run build:icons` 并提交生成的 `www/font-awesome.min.css` 与 `www/fonts/fontawesome-webfont.woff2`（CI 会运行 `npm run check:icons` 校验）。
 - 提交前至少保证 `node --check www/*.js` 无错误，并跑通 `tests/` 下的回归脚本。
 
 ## 本地调试作弊模式
@@ -73,4 +76,4 @@ CVZ_BASE_URL=http://127.0.0.1:8765/ CVZ_REPO=/path/to/repo python3 tests/test_v1
 2. 更新 `README.md` 中与版本相关的说明（如有必要）；
 3. 提交到 `master`；
 4. 打标签并推送：`git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`（预发布用 `vX.Y.Z-pre.N` / `vX.Y.Z-rc.N`，会自动标记为 prerelease）；
-5. 等待四条流水线全部成功，并核对 Release 产物与线上 Pages。
+5. 等待五条流水线（APK / Windows / Windows 7 / Pages / Checks）全部成功，并核对 Release 产物与线上 Pages。

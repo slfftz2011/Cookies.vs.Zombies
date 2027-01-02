@@ -174,7 +174,7 @@ function updateInventoryDisplay(){
                 slotDiv.querySelector('.decompose-btn').addEventListener('click',(e)=>{ e.stopPropagation(); decomposeItem(data.id); }); 
                 bindTooltip(slotDiv, data.name, data.desc, data.bonus, `${formatNumber(data.price)}曲奇`, `${invItem.count}/${data.maxStack}个`); 
             } 
-        } else { slotDiv.innerHTML=`<i class="fa fa-box-open text-gray-400 text-4xl"></i><div class="text-xs text-gray-400">空闲格子</div>`; } 
+        } else { slotDiv.innerHTML=`<i class="fa fa-square-o text-gray-400 text-4xl"></i><div class="text-xs text-gray-400">空闲格子</div>`; } 
         gridDiv.appendChild(slotDiv); 
     } 
     invGridContainer.appendChild(gridDiv); 
