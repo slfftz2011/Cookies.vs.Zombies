@@ -2,6 +2,25 @@
 
 本文件记录 Cookies vs Zombies 的主要版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.1.2] - 2027-01-02
+
+工程优化版本：把 407KB 的 Tailwind 浏览器运行时换成构建期生成的 CSS，并补上 ESLint 与 CI 校验。
+
+### Changed
+
+- **Tailwind 改为构建期生成**：新增 `tailwind.config.js`（扫描 `www/index.html` 与 `www/*.js`，沿用原主题色与字体）与 `www/tailwind.input.css`，由 `npm run build:css` 输出压缩后的 `www/tailwind.build.css`（约 16KB，gzip 约 4KB）。
+- 页面改为直接引用 `tailwind.build.css`，删除 `www/tailwind.min.js`（407KB）；控制台不再出现 Tailwind“不应在生产环境使用 CDN 脚本”的警告，首屏无需先解析 400KB JS 再生成样式。
+- `www/config.js` 只保留应用元信息，主题配置移入 `tailwind.config.js`。
+- `package.json` 脚本调整：`build` 改为 `npm run build:css`，新增 `build:css`、`watch:css`、`lint`；`devDependencies` 增加 `tailwindcss`、`eslint` 与 `globals`，并提交 `package-lock.json`。
+- 发布流程文档补充 CSS 重建步骤；`checks.yml` 在推送/PR 时运行 `npm run lint`、重建 CSS 并校验提交的 `www/tailwind.build.css` 与源码一致。
+
+### Added
+
+- 新增 ESLint 9 扁平配置 `eslint.config.js`（针对“无打包全局脚本”结构关闭 `no-undef` / `no-unused-vars`，启用重复声明、重复键、不可达代码等规则）。
+- 新增 `.github/workflows/checks.yml` 校验工作流。
+- 新增回归测试 `tests/test_v112.py`：校验运行时已移除、体积、无警告、主题色 / 任意值 / JS 动态类名在桌面与移动端的计算样式。
+- 主题配置从 `www/config.js` 迁移到仓库根目录的 `tailwind.config.js`。
+
 ## [1.1.1] - 2027-01-01
 
 补丁版本：修复点击漂浮文字定位，新增应用内存档管理，补齐协作与测试文档。

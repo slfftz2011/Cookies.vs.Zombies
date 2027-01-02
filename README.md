@@ -1,12 +1,12 @@
 # Cookies vs Zombies · 曲奇挂机 · 灾变纪元
 
-以烘焙世界为背景的点击挂机游戏。**当前版本 v1.1.1（可玩先行版）**，完整目标形态是**肉鸽类挂机冲塔**：主角击败僵尸，曲奇（Cookies）是世界观货币，冲塔过程中获取原材料烘焙蛋糕。
+以烘焙世界为背景的点击挂机游戏。**当前版本 v1.1.2（可玩先行版）**，完整目标形态是**肉鸽类挂机冲塔**：主角击败僵尸，曲奇（Cookies）是世界观货币，冲塔过程中获取原材料烘焙蛋糕。
 
 - 在线游玩：<https://slfftz2011.github.io/Cookies.vs.Zombies/>
 - 下载发布：<https://github.com/slfftz2011/Cookies.vs.Zombies/releases>
 - 问题反馈：<https://github.com/slfftz2011/Cookies.vs.Zombies/issues>
 
-> 目标形态包含**点击 / 等待 / 反应力 / 瞄准**四类操作。当前 v1.1.1 只实现了“点击”；“等待”目前只是自动收益，尚未构成主动玩法；反应力、瞄准与冲塔局内循环属于后续版本，见文末规划。
+> 目标形态包含**点击 / 等待 / 反应力 / 瞄准**四类操作。当前 v1.1.2 只实现了“点击”；“等待”目前只是自动收益，尚未构成主动玩法；反应力、瞄准与冲塔局内循环属于后续版本，见文末规划。
 
 ## 当前可玩内容
 
@@ -52,16 +52,24 @@
 2. 用曲奇点击“升级点击”提高单次收益，“提升声望”提高每秒自动收益；
 3. 达到 10 级后解锁商店与背包：商店每排最后一件道具会解锁下一排；背包里可分解不想要的道具；
 4. 留意聊天区的随机事件播报；
-5. 点击页面顶部“关于 · v1.1.1”可查看版本、检查更新或前往发布页下载最新版；
+5. 点击页面顶部“关于 · v1.1.2”可查看版本、检查更新或前往发布页下载最新版；
 6. 点击页面底部“存档管理”可导出备份、导入存档或重置进度。
 
 ## 本地运行
 
-纯静态网页，无需构建步骤；但建议通过 HTTP 服务打开（直接双击 `file://` 时部分浏览器会限制本地存储 / 网络请求）：
+纯静态网页，无需打包；但建议通过 HTTP 服务打开（直接双击 `file://` 时部分浏览器会限制本地存储 / 网络请求）。样式由 Tailwind CLI 在**构建期**生成，产物 `www/tailwind.build.css` 已提交，克隆后可直接运行：
 
 ```bash
 python3 -m http.server 8765 --directory www
 # 浏览器打开 http://127.0.0.1:8765/
+```
+
+修改了 `www/index.html`、`www/*.js` 里的样式类或 `tailwind.config.js` 主题后，需要重新生成 CSS（首次先安装开发依赖）：
+
+```bash
+npm install          # 安装 tailwindcss 与 eslint（仅开发需要）
+npm run build:css    # 生成 www/tailwind.build.css（压缩）
+npm run watch:css    # 开发时监听改动自动重建
 ```
 
 ## 项目结构
@@ -70,7 +78,7 @@ python3 -m http.server 8765 --directory www
 .
 ├─ www/                     # 游戏本体（纯原生 HTML/CSS/JS，无打包步骤）
 │  ├─ index.html            # 页面结构与弹窗
-│  ├─ config.js             # Tailwind 主题 + 应用元信息（APP_VERSION 等）
+│  ├─ config.js             # 应用元信息（APP_VERSION、仓库地址等）
 │  ├─ data.js               # 初始状态、反篡改 Proxy、商店数据
 │  ├─ utils.js              # 工具函数、UI 渲染、tooltip
 │  ├─ game.js               # 点击、购买、升级逻辑
@@ -80,12 +88,16 @@ python3 -m http.server 8765 --directory www
 │  ├─ save.js               # 存档清洗、导入/导出/复制/重置与存档管理弹窗
 │  ├─ main.js               # 启动、存档读写、生命周期绑定
 │  ├─ sytle.css             # 自定义样式（文件名沿用历史拼写）
-│  ├─ tailwind.min.js / font-awesome.min.css / fonts/
+│  ├─ tailwind.input.css    # Tailwind 输入（@tailwind 指令）
+│  ├─ tailwind.build.css    # 构建期生成的样式（已提交，勿手改）
+│  ├─ font-awesome.min.css / fonts/
 │  └─ dev.example.js        # 本地作弊开启示例（不会被页面默认加载）
 ├─ capacitor.config.json    # Capacitor 配置（appId: com.slfftz.cvz）
-├─ package.json             # 版本号与 Capacitor 依赖（含原生外链 @capacitor/browser）
+├─ tailwind.config.js       # Tailwind 扫描范围与主题（颜色 / 字体）
+├─ eslint.config.js         # ESLint 扁平配置（`npm run lint`）
+├─ package.json             # 版本号、npm 脚本与依赖（Tailwind / ESLint / Capacitor）
 ├─ tests/                   # Playwright 回归脚本（见 tests/README.md）
-├─ .github/workflows/       # APK / 桌面 / Win7 / Pages 流水线
+├─ .github/workflows/       # APK / 桌面 / Win7 / Pages 流水线 + checks 校验
 ├─ .github/ISSUE_TEMPLATE/  # Issue 模板；另有 PULL_REQUEST_TEMPLATE.md
 ├─ CHANGELOG.md
 ├─ CONTRIBUTING.md
@@ -162,9 +174,17 @@ for t in tests/test_*.py; do python3 "$t" || break; done
 
 可用 `CVZ_BASE_URL` 指定被测地址、`CVZ_REPO` 指定仓库根目录（默认取脚本所在目录的上一级）。运行环境需要 Python 3.11+ 与 Playwright Chromium。
 
+代码检查与样式校验（`npm run lint` 与 `checks.yml` 工作流）：
+
+```bash
+npm run lint                       # ESLint 检查 www/*.js（全局脚本结构，关闭 no-undef / no-unused-vars）
+npm run build:css                  # 重新生成构建期 CSS
+git diff --exit-code www/tailwind.build.css   # CI 会校验提交的 CSS 与源码一致
+```
+
 ## 版本规划
 
-- **v1.1.x**：可玩先行版（当前 v1.1.1）——修复稳定性、安全与发布一致性问题，补齐文档、关于页、检查更新与存档管理；
+- **v1.1.x**：可玩先行版（当前 v1.1.2）——修复稳定性、安全与发布一致性问题，补齐文档、关于页、检查更新、存档管理，并把 Tailwind 运行时改为构建期 CSS、补上 ESLint；
 - **v1.2.x**：肉鸽冲塔玩法基座——存档 schema 与迁移、数值公式配置化、仓库 / 行囊分离、事件数据化；
 - **v1.3.x**：一局冲塔——楼层、失败掉层（普通 -1、Boss -5）与丢失物品、等待 / 反应力 / 瞄准玩法；
 - **后续**：局外成长、烘焙蛋糕产出循环与更多内容。

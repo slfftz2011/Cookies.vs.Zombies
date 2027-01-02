@@ -1,19 +1,25 @@
 {
     "name": "cvz-capacitor",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "private": true,
     "scripts": {
-      "build": "echo 'no build step'",
-      "sync": "npx cap sync android"
-    },        
+        "build": "npm run build:css",
+        "build:css": "tailwindcss -c tailwind.config.js -i ./www/tailwind.input.css -o ./www/tailwind.build.css --minify",
+        "watch:css": "tailwindcss -c tailwind.config.js -i ./www/tailwind.input.css -o ./www/tailwind.build.css --watch",
+        "lint": "eslint www",
+        "sync": "npx cap sync android"
+    },
     "dependencies": {
-      "@capacitor/android": "^6.0.0",
-      "@capacitor/app": "^6.0.0",
-      "@capacitor/browser": "^6.0.0",
-      "@capacitor/core": "^6.0.0",
-      "@capacitor/preferences": "^6.0.0"
+        "@capacitor/android": "^6.0.0",
+        "@capacitor/app": "^6.0.0",
+        "@capacitor/browser": "^6.0.0",
+        "@capacitor/core": "^6.0.0",
+        "@capacitor/preferences": "^6.0.0"
     },
     "devDependencies": {
-      "@capacitor/cli": "^6.0.0"
+        "@capacitor/cli": "^6.0.0",
+        "eslint": "^9.39.5",
+        "globals": "^15.15.0",
+        "tailwindcss": "^3.4.17"
     }
-  }
+}

@@ -154,7 +154,8 @@ async def mobile_tests(b):
 def repo_checks():
     pkg = json.load(open(os.path.join(REPO, "package.json"), encoding="utf-8"))
     scripts = pkg.get("scripts", {})
-    check("package.json 不再引用 build:css", "build:css" not in json.dumps(scripts), scripts)
+    check("sync 脚本不再串接 build:css", "build:css" not in str(scripts.get("sync", "")), scripts.get("sync"))
+    check("build:css 指向已存在的输入与输出", "tailwind.input.css" in str(scripts.get("build:css", "")) and "tailwind.build.css" in str(scripts.get("build:css", "")), scripts.get("build:css"))
     check("sync 脚本已可执行", scripts.get("sync") == "npx cap sync android", scripts.get("sync"))
     r = subprocess.run(["npm", "run", "build"], cwd=REPO, capture_output=True, text=True)
     check("npm run build 正常退出", r.returncode == 0, (r.stdout + r.stderr).strip()[:80])
